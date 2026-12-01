@@ -226,58 +226,34 @@ export async function rateTrip(key, driverUid, stars) {
   const me = S.currentUser && S.currentUser.uid;
   if (!key || !driverUid || !me || n < 1 || n > 5) return false;
 
-  // ★ v35: ادّعاء التقييم على الطلب أولاً (مرة واحدة) — وما بنعلّمش rated قبل ما العدّادات تنجح
-  const claim = await runTransaction(ref(db, reqPath(key)), current => {
-    if (!current) return current;
-    if (current.status !== ST.DONE) return current;          // رحلة منتهية بس
-    if (current.riderUid !== me) return current;             // صاحب الطلب بس
-    if (current.driverUid !== driverUid) return current;
-    if (current.rated || current.ratingClaim) return current; // اتقيّمت أو فيه تقييم جارٍ
-    current.ratingClaim = { by: me, stars: n, at: Date.now() };
-    return current;
-  });
-  if (!claim.committed) return false;
-
-  const clearClaim = async () => {
-    try {
-      await runTransaction(ref(db, reqPath(key)), cur => {
-        if (!cur || !cur.ratingClaim || cur.rated) return cur;
-        delete cur.ratingClaim;
-        return cur;
-      });
-    } catch (e) { /* تجاهل */ }
-  };
-
+  // ★ v36: تقييم واحد ذرّي — pendingRating يُكتب أولاً (القواعد بتتحقق من الرحلة)،
+  // وبعدها تحديث واحد متعدد المسارات: rated + العدّادان + حذف pendingRating معاً.
   try {
-    // pendingRating على عقدة السائق: القواعد بتتحقق إن الطلب منتهي وبتاع نفس الراكب والسائق
-    await set(ref(db, `${PATHS.drivers}/${driverUid}/pendingRating`), { by: me, key, stars: n, ts: Date.now() });
-    const [starsSnap, countSnap] = await Promise.all([
+    const [reqSnap, starsSnap, countSnap] = await Promise.all([
+      get(ref(db, reqPath(key))),
       get(ref(db, `${PATHS.drivers}/${driverUid}/totalStars`)),
       get(ref(db, `${PATHS.drivers}/${driverUid}/ratingCount`))
     ]);
-    await update(ref(db, `${PATHS.drivers}/${driverUid}`), {
-      totalStars:  num(starsSnap.val()) + n,
-      ratingCount: num(countSnap.val()) + 1
-    });
+    const r = reqSnap.val();
+    if (!r || r.status !== ST.DONE || r.riderUid !== me || r.driverUid !== driverUid || r.rated) return false;
+
+    await set(ref(db, `${PATHS.drivers}/${driverUid}/pendingRating`), { by: me, key, stars: n, ts: Date.now() });
+
+    const updates = {};
+    updates[`${PATHS.requests}/${key}/rated`]        = true;
+    updates[`${PATHS.requests}/${key}/ratingStars`]  = n;
+    updates[`${PATHS.drivers}/${driverUid}/totalStars`]  = num(starsSnap.val()) + n;
+    updates[`${PATHS.drivers}/${driverUid}/ratingCount`] = num(countSnap.val()) + 1;
+    updates[`${PATHS.drivers}/${driverUid}/pendingRating`] = null;
+    await update(ref(db, '/'), updates);
+    return true;
   } catch (e) {
-    console.warn('rateTrip counters', e && e.code);
+    console.warn('rateTrip', e && e.code);
     try { await remove(ref(db, `${PATHS.drivers}/${driverUid}/pendingRating`)); } catch (e2) {}
-    await clearClaim();
     return false;
   }
-
-  // العدّادات نجحت — دلوقتي نعلّم الطلب مقبول التقييم
-  const marked = await runTransaction(ref(db, reqPath(key)), current => {
-    if (!current) return current;
-    current.rated = true;
-    current.ratingStars = n;
-    delete current.ratingClaim;
-    return current;
-  });
-  try { await remove(ref(db, `${PATHS.drivers}/${driverUid}/pendingRating`)); } catch (e) {}
-  if (!marked.committed) { await clearClaim(); return false; }
-  return true;
 }
+
 
 // ★ v35: هل الطلب لسه مفتوح؟ (بدل الاعتماد على S.requests اللي بتبقى فاضية في وضع الراكب)
 export async function isRequestOpen(key) {

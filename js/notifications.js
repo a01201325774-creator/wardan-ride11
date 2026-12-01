@@ -109,6 +109,8 @@ export async function sendBrowserNotification(title, body, tag) {
   }
 }
 
+window.sendBrowserNotification = sendBrowserNotification;   // v33: كان مش مسجّل فتنبيه إلغاء الراكب كان بيتخطى
+
 // تنبيه السائق بطلب جديد (والتطبيق مفتوح)
 export function notifyDriverNewRequest(pendingRequests) {
   if (!S.currentUser || !('Notification' in window) || Notification.permission !== 'granted') return;

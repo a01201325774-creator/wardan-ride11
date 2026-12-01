@@ -17,6 +17,16 @@ import { resumeRiderSession } from './rider.js';
 import { renderDriver, updateDriverStats, resumeDriverSession } from './driver.js';
 import { ST } from './utils.js';
 
+// ★ v31: الوحدات اللي بتسجّل معالجات الواجهة (window.*) — لازم تتحمّل
+import './auth.js';
+import './profile.js';
+import './rating.js';
+import './chat.js';
+import './trip.js';
+import './wallet.js';
+import './admin.js';
+import './gps-tracker.js';
+
 // ══════════════════════════════════════════
 // تغيّر الطلبات — نقطة واحدة لتحديث الواجهة
 // ══════════════════════════════════════════

@@ -87,5 +87,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   updateDriverGateState();
 
   trackEvent('app_open', { mode: savedMode });
-  console.log('✅ وردان رايد v35 — جاهز');
+  console.log('✅ وردان رايد v36 — جاهز');
 });

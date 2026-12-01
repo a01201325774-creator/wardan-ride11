@@ -32,6 +32,8 @@ export async function requestNotificationPermission() {
   await _registerPush();
 }
 
+window.requestFCMPermission = requestNotificationPermission;
+
 async function _registerPush() {
   try {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {

@@ -127,14 +127,22 @@ window.switchMain = switchMain;
 // الجلسة/الموافقة تتحدد — مش مرة واحدة وقت التبديل للوضع
 // ══════════════════════════════════════════
 export function refreshDriverRequests() {
-  if (S.activeTab !== 'driver') { stopOpenRequests(); return; }
   const user = S.currentUser;
-  if (!user || user.isAnonymous) { stopOpenRequests(); return; }
   const d = S.currentDriverData;
-  if (!d || d.isApproved !== true) { stopOpenRequests(); return; }
+  const approved = !!user && !user.isAnonymous && !!d && d.isApproved === true;
+  const online   = !!d && d.isOnline === true;                                  // ★ v34
+  const visible  = (typeof document === 'undefined') || document.visibilityState !== 'hidden'; // ★ v34
+  if (S.activeTab !== 'driver' || !approved || !online || !visible) { stopOpenRequests(); return; }
   startOpenRequestsListener();
 }
 window.refreshDriverRequests = refreshDriverRequests;
+
+// ★ v34: إعادة التقييم عند رجوع التبويب للظهور
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (typeof window.refreshDriverRequests === 'function') window.refreshDriverRequests();
+  });
+}
 
 export function applyAppMode(tab) {
   S.activeTab = tab;

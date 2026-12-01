@@ -35,11 +35,20 @@ function _onRequestsChange() {
 // ══════════════════════════════════════════
 // المستمعون: الطلبات المتاحة فقط
 // ══════════════════════════════════════════
+// ★ v34: حد أقصى 30 طلب مفتوح لكل مستمع (سقف الخطة المجانية)
+const OPEN_LIMIT = 30;
+const POLL_MS = 20000;
+
 export function startOpenRequestsListener() {
   stopOpenRequests();
 
+  const onErr = status => err => {
+    console.warn('requests listener', status, err && err.code);
+    startOpenRequestsPolling();          // ★ v34: بديل بالاستطلاع بدل قائمة ميتة
+  };
+
   const watch = status => onValue(
-    query(ref(db, PATHS.requests), orderByChild('status'), equalTo(status)),
+    query(ref(db, PATHS.requests), orderByChild('status'), equalTo(status), limitToLast(OPEN_LIMIT)),
     snap => {
       _reqMap.forEach((v, k) => { if (v.status === status) _reqMap.delete(k); });
       if (snap.val()) {
@@ -47,7 +56,7 @@ export function startOpenRequestsListener() {
       }
       _onRequestsChange();
     },
-    err => console.warn('requests listener', status, err && err.code)
+    onErr(status)
   );
 
   _unsubs.push(watch(ST.PENDING));
@@ -55,9 +64,48 @@ export function startOpenRequestsListener() {
 }
 
 export function stopOpenRequests() {
+  stopOpenRequestsPolling();
   _unsubs.forEach(fn => { try { fn(); } catch (e) {} });
   _unsubs = [];
   _reqMap.clear();
+}
+
+// ══════════════════════════════════════════
+// ★ v34: استطلاع احتياطي كل 20 ثانية لو المستمع فشل
+// (رفض صلاحية أو حد اتصالات) — ويرجع للمستمع اللحظي لما ينجح
+// ══════════════════════════════════════════
+let _pollTimer = null;
+
+function _fetchOpenOnce() {
+  const q = status => get(query(
+    ref(db, PATHS.requests), orderByChild('status'), equalTo(status), limitToLast(OPEN_LIMIT)
+  ));
+  return Promise.all([q(ST.PENDING), q(ST.BIDDING)])
+    .then(snaps => {
+      _reqMap.clear();
+      snaps.forEach(snap => {
+        if (snap.val()) Object.entries(snap.val()).forEach(([k, v]) => _reqMap.set(k, { ...v, _fbKey: k }));
+      });
+      _onRequestsChange();
+      return true;
+    })
+    .catch(e => { console.warn('poll open requests', e && e.code); return false; });
+}
+
+export function startOpenRequestsPolling() {
+  if (_pollTimer) return;
+  _fetchOpenOnce();
+  _pollTimer = setInterval(async () => {
+    const ok = await _fetchOpenOnce();
+    if (ok) {
+      stopOpenRequestsPolling();
+      startOpenRequestsListener();     // ★ رجع المستمع اللحظي
+    }
+  }, POLL_MS);
+}
+
+export function stopOpenRequestsPolling() {
+  if (_pollTimer) { clearInterval(_pollTimer); _pollTimer = null; }
 }
 
 // ══════════════════════════════════════════

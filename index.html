@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>وردان رايد</title>
+
+<!-- ▼ PWA: ربط ملف الـ manifest للتطبيق (الأيقونة، الاسم، اللون) -->
+<link rel="manifest" href="manifest.json"/>
+<meta name="theme-color" content="#1D9E75"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="وردان رايد"/>
+<link rel="apple-touch-icon" href="https://raw.githubusercontent.com/twitter/twemoji/master/assets/72x72/1f6fa.png"/>
+
+<!-- ▼ خط Cairo من Google — يُحمَّل مسبقاً لتسريع الظهور -->
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+
+<!-- ▼ Tabler Icons — مكتبة الأيقونات -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css"/>
+
+<!-- ▼ Leaflet.js — مكتبة الخرائط (CSS أولاً ثم JS) -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- ▼ ملف CSS الخاص بالتطبيق (مستخرج من style.css) -->
+<link rel="stylesheet" href="css/app.css"/>
+<link rel="stylesheet" href="css/components.css"/>
+
+<!-- ▼ أنماط نظام المحفظة والتسوية -->
+<link rel="stylesheet" href="css/wallet.css"/>
+
+</head>
+<body>
+<div class="app">
+
+  <!-- ══════════════════════════════════════
+       HEADER — الشريط الأخضر العلوي
+  ══════════════════════════════════════ -->
+  <div class="header">
+    <i class="ti ti-motorbike header-icon"></i>
+    <div class="header-text">
+      <h1>وردان رايد</h1>
+      <p>توصيل داخل القرية — وردان، منشأة القناطر</p>
+      <span class="version-badge">إصدار 2.0</span>
+    </div>
+    <div class="header-actions">
+      <!-- زر لوحة المشرف — يظهر فقط لإيميل ADMIN_EMAIL -->
+      <button class="header-btn" id="adminBtn" style="display:none" data-action="openAdmin" title="لوحة التحكم">
+        <i class="ti ti-shield-check"></i>
+      </button>
+      <!-- زر تسجيل الدخول — يختفي بعد الدخول -->
+      <button class="header-btn" id="authHeaderBtn" data-action="openAuthModal" title="تسجيل الدخول">
+        <i class="ti ti-user-circle"></i>
+      </button>
+      <!-- شريحة اسم المستخدم — تظهر بعد الدخول بدل زر الدخول -->
+      <div class="user-chip" id="userChip" style="display:none" data-action="openAccountMenu">
+        <div class="user-chip-avatar" id="userChipAvatar">👤</div>
+        <span class="user-chip-name" id="userChipName">أهلاً</span>
+        <i class="ti ti-chevron-down" style="font-size:12px;color:rgba(255,255,255,.7)"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PWA INSTALL BANNER — بانر تثبيت التطبيق
+       يظهر تلقائياً عند توفر beforeinstallprompt
+  ══════════════════════════════════════ -->
+  <div class="pwa-banner" id="pwaBanner" style="display:none">
+    <i class="ti ti-device-mobile-down"></i>
+    <div class="pwa-banner-text">
+      <b>ثبّت التطبيق على موبايلك</b>
+      <span>استخدمه بدون متصفح بأيقونة مخصصة</span>
+    </div>
+    <button class="pwa-banner-close" data-action="dismissPWA" data-args='["$evt"]'><i class="ti ti-x"></i></button>
+  </div>
+
+  <div id="offlineBanner" class="fb-banner fb-off" style="display:none">
+    <div class="fb-dot"></div>
+    <span>📡 جاري التحقق من اتصال الإنترنت...</span>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       MODE BAR — شريط التبديل بين راكب/سائق
+       يُحفظ الاختيار في localStorage
+  ══════════════════════════════════════ -->
+  <div id="modeBar" style="display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:16px;padding:.6rem 1rem;margin-bottom:.7rem;box-shadow:var(--shadow-sm)">
+    <div id="modeLabelWrap" style="display:flex;align-items:center;gap:.5rem">
+      <span id="modeIcon" style="font-size:22px">🧑</span>
+      <div>
+        <div id="modeLabel" style="font-weight:900;font-size:14px;color:var(--text)">وضع الراكب</div>
+        <div id="modeSub" style="font-size:11px;color:var(--muted)">اضغط للتبديل لوضع السائق</div>
+      </div>
+    </div>
+    <button id="modeToggleBtn" data-action="toggleAppMode" style="background:var(--glight);color:var(--green);border:none;border-radius:12px;padding:.45rem .9rem;font-size:13px;font-weight:800;cursor:pointer;font-family:var(--font);display:flex;align-items:center;gap:.3rem">
+      <i class="ti ti-switch-horizontal"></i> تبديل
+    </button>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       RIDER SECTION — واجهة الراكب
+  ══════════════════════════════════════ -->
+  <div id="rider" class="sec active">
+    <!-- تابات: طلب جديد / طلباتي -->
+    <div class="rider-tabs">
+      <button class="rtab active" data-action="switchRiderTab" data-args='["new"]'>طلب جديد</button>
+      <button class="rtab" data-action="switchRiderTab" data-args='["mytrips"]'>طلباتي</button>
+    </div>
+
+    <!-- ── تاب: طلب جديد ── -->
+    <div id="riderNew">
+      <!-- بانر حالة الاتصال بـ Firebase -->
+      <div id="fbBannerRider" class="fb-banner fb-off">
+        <div class="fb-dot"></div>
+        <span>جاري الاتصال بالسيرفر...</span>
+      </div>
+
+      <!-- بانر أسعار Remote Config -->
+      <div id="rcBanner" class="rc-banner" style="display:none">
+        <i class="ti ti-cloud-download"></i>
+        <span id="rcBannerText">جاري جلب أسعار وردان رايد...</span>
+      </div>
+
+      <!-- بطاقة بيانات الراكب -->
+      <div class="card">
+        <p class="stitle"><i class="ti ti-user-circle"></i> بياناتك</p>
+        <label>الاسم</label>
+        <input id="rName" type="text" placeholder="مثال: أحمد محمد"/>
+        <label>رقم الموبايل</label>
+        <input id="rPhone" type="tel" placeholder="01xxxxxxxxx"/>
+      </div>
+
+      <!-- بطاقة دعم العملاء -->
+      <div class="card">
+        <p class="stitle"><i class="ti ti-headset"></i> دعم العملاء</p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          <a href="tel:01201325774" class="btn btn-outline" style="flex:1;min-width:140px;justify-content:center;display:inline-flex;align-items:center;gap:8px;">
+            <i class="ti ti-phone"></i> اتصل بالدعم
+          </a>
+          <a href="mailto:a01201325774@gmail.com" class="btn btn-outline" style="flex:1;min-width:140px;justify-content:center;display:inline-flex;align-items:center;gap:8px;">
+            <i class="ti ti-mail"></i> أرسل بريدًا
+          </a>
+        </div>
+        <div style="margin-top:10px;font-size:13px;color:var(--muted);line-height:1.5">
+          هاتف الدعم: <b>01201325774</b><br/>
+          البريد الإلكتروني: <b>a01201325774@gmail.com</b>
+        </div>
+      </div>
+
+      <!-- بطاقة تحديد المواقع -->
+      <div class="card">
+        <p class="stitle"><i class="ti ti-map-pin"></i> حدد المواقع</p>
+
+        <!-- زر التبديل بين الإدخال اليدوي والخريطة -->
+        <div class="input-mode-toggle">
+          <button class="imt-btn active" id="imtManualBtn" data-action="setInputMode" data-args='["manual"]'>
+            <i class="ti ti-pencil"></i> إدخال يدوي
+          </button>
+          <button class="imt-btn" id="imtMapBtn" data-action="setInputMode" data-args='["map"]'>
+            <i class="ti ti-map-2"></i> تحديد على الخريطة
+          </button>
+        </div>
+
+        <!-- الوضع اليدوي: حقول نص حرة (يظهر افتراضياً) -->
+        <div class="manual-inputs-wrap show" id="manualInputsWrap">
+          <div class="geo-input-row">
+            <div class="geo-icon geo-from-icon"><i class="ti ti-map-pin"></i></div>
+            <div class="geo-input-inner">
+              <label>نقطة الانطلاق</label>
+              <input id="rFromManual" type="text" placeholder="مثال: عند مسجد النور، شارع البلد..."/>
+            </div>
+          </div>
+          <div class="geo-divider"></div>
+          <div class="geo-input-row">
+            <div class="geo-icon geo-to-icon"><i class="ti ti-flag"></i></div>
+            <div class="geo-input-inner">
+              <label>الوجهة</label>
+              <input id="rToManual" type="text" placeholder="مثال: أمام مدرسة وردان، السوق..."/>
+            </div>
+          </div>
+          <!-- السعر اليدوي: يُرسَل كما هو بدون حساب -->
+          <div class="manual-price-row">
+            <label><i class="ti ti-coin"></i> عرضك للسواق</label>
+            <div class="manual-price-input-wrap">
+              <i class="ti ti-coin"></i>
+              <input id="manualPriceInput" type="number" placeholder="0" min="1" max="999"
+                data-on-input="syncManualPrice" data-args='["$val"]'/>
+              <span>جنيه</span>
+            </div>
+            <div class="manual-info-note">💡 اكتب السعر اللي تقدر تدفعه — السواق ممكن يرد بعرض تاني</div>
+          </div>
+        </div>
+
+        <!-- وضع الخريطة: مخفي حتى يضغط المستخدم "تحديد على الخريطة" -->
+        <div id="mapInputsWrap" style="display:none">
+          <div id="mapSection" style="display:none">
+            <!-- شريط التبديل بين تحديد نقطة البداية والنهاية -->
+            <div class="map-mode-bar">
+              <button id="btnFrom" class="mmb af" data-action="setMapMode" data-args='["from"]'>📍 موقع البداية</button>
+              <button id="btnTo"   class="mmb"    data-action="setMapMode" data-args='["to"]'>🏁 موقع الوصول</button>
+            </div>
+            <div class="map-hint">
+              <i class="ti ti-info-circle"></i>
+              <span id="mapHint">اضغط على الخريطة لتحديد نقطة البداية</span>
+            </div>
+
+            <!-- حاوي الخريطة -->
+            <div class="map-outer" id="mapOuter">
+              <div id="leafletMap"></div>
+              <!-- أزرار zoom مخصصة (الافتراضية مخفية بـ CSS) -->
+              <div class="zoom-wrap">
+                <button class="zbtn" data-action="zoomIn">+</button>
+                <button class="zbtn" data-action="zoomOut">−</button>
+              </div>
+              <!-- زر GPS: يحدد موقع المستخدم الحالي -->
+              <button class="gps-fab" data-action="getGPS">
+                <i class="ti ti-current-location"></i> GPS
+              </button>
+            </div>
+
+            <!-- شريط OSRM: يظهر بعد اختيار نقطتين ويُظهر المسافة الحقيقية -->
+            <div class="osrm-loading" id="osrmLoading">
+              <div class="osrm-spinner"></div>
+              <span>جاري حساب المسار الحقيقي...</span>
+            </div>
+            <div class="osrm-bar" id="osrmBar">
+              <i class="ti ti-route"></i>
+              <div class="osrm-info">
+                <b id="osrmDistTxt">— كيلومتر</b>
+                <span id="osrmTimeTxt">الوقت المتوقع: —</span>
+              </div>
+            </div>
+          </div><!-- /#mapSection -->
+
+          <!-- قائمة اقتراحات الأماكن المحلية (وردان ومنشأة القناطر) -->
+          <div class="geo-inputs-wrap">
+            <div class="geo-input-row">
+              <div class="geo-icon geo-from-icon"><i class="ti ti-map-pin"></i></div>
+              <div class="geo-input-inner">
+                <label>نقطة الانطلاق</label>
+                <input id="rFrom" type="text" placeholder="اختر أو اكتب..." autocomplete="off"
+                  data-on-focus="showPlacesSuggest" data-args='["from"]'
+                  data-on-input="filterPlacesSuggest" data-args='["from", "$val"]'/>
+                <div class="geo-suggestions" id="geoSuggestFrom"></div>
+              </div>
+            </div>
+            <div class="geo-divider"></div>
+            <div class="geo-input-row">
+              <div class="geo-icon geo-to-icon"><i class="ti ti-flag"></i></div>
+              <div class="geo-input-inner">
+                <label>الوجهة</label>
+                <input id="rTo" type="text" placeholder="اختر أو اكتب..." autocomplete="off"
+                  data-on-focus="showPlacesSuggest" data-args='["to"]'
+                  data-on-input="filterPlacesSuggest" data-args='["to", "$val"]'/>
+                <div class="geo-suggestions" id="geoSuggestTo"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- زر إظهار/إخفاء قسم الخريطة للتحديد الدقيق -->
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+            <button type="button" id="toggleMapBtn" data-action="toggleMapSection"
+              style="flex:1;padding:9px 14px;border-radius:11px;border:1.5px dashed var(--border);background:#f8fbf9;font-family:var(--font);font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .2s">
+              <i class="ti ti-map" id="toggleMapIcon"></i>
+              <span id="toggleMapTxt">تحديد دقيق على الخريطة (اختياري)</span>
+            </button>
+          </div>
+        </div><!-- /#mapInputsWrap -->
+
+        <!-- صندوق السعر المحسوب (يظهر في وضع الخريطة فقط) -->
+        <div id="mapPriceBoxWrap" style="display:none">
+          <label>نوع العربية</label>
+          <div class="vgrid">
+            <div class="vbtn sel" data-action="selV" data-args='["$el", "motorbike"]'><i class="ti ti-motorbike"></i>موتوسيكل</div>
+            <div class="vbtn"     data-action="selV" data-args='["$el", "tuk"]'><i class="ti ti-truck"></i>توك توك</div>
+            <div class="vbtn"     data-action="selV" data-args='["$el", "tri"]'><i class="ti ti-tractor"></i>تروسيكل</div>
+          </div>
+          <div class="price-box" id="priceBox">
+            <div class="price-box-top">
+              <span class="price-label"><i class="ti ti-coin"></i> عرضك للسواق</span>
+              <span class="price-edit-hint">✏️ قابل للتعديل</span>
+            </div>
+            <div class="price-input-wrap">
+              <i class="ti ti-coin"></i>
+              <input id="priceInput" type="number" value="" placeholder="—" min="1" max="9999" readonly/>
+              <span class="price-currency">جنيه</span>
+            </div>
+            <div class="price-sub" id="priceSubTxt">حدد موقعين لحساب السعر</div>
+            <div class="price-break" id="priceBreak" style="display:none"></div>
+            <div class="dist-badge"  id="distBadge"  style="display:none"></div>
+          </div>
+        </div><!-- /#mapPriceBoxWrap -->
+
+        <!-- اختيار نوع العربية (يظهر دائماً في الوضعين) -->
+        <div id="vehiclePickerCommon">
+          <label>نوع العربية</label>
+          <div class="vgrid">
+            <div class="vbtn sel" data-action="selV" data-args='["$el", "motorbike"]'><i class="ti ti-motorbike"></i>موتوسيكل</div>
+            <div class="vbtn"     data-action="selV" data-args='["$el", "tuk"]'><i class="ti ti-truck"></i>توك توك</div>
+            <div class="vbtn"     data-action="selV" data-args='["$el", "tri"]'><i class="ti ti-tractor"></i>تروسيكل</div>
+          </div>
+        </div>
+        <!-- زر إرسال الطلب -->
+        <button class="btn btn-green" data-action="submitRequest">
+          <i class="ti ti-send"></i> اطلب دلوقتي
+        </button>
+      </div>
+    </div><!-- /#riderNew -->
+
+    <!-- ── تاب: طلباتي ── -->
+    <div id="riderMyTrips" style="display:none">
+      <div class="card my-trips-head">
+        <p class="stitle"><i class="ti ti-ticket"></i> طلباتي</p>
+        <p class="my-trips-note">بتظهر هنا طلبات الجهاز ده — سجلّك محفوظ ومحدش تاني بيشوفه.</p>
+        <button class="btn btn-outline" data-action="renderMyTrips">
+          <i class="ti ti-refresh"></i> تحديث القائمة
+        </button>
+      </div>
+      <div id="myTripsList"></div>
+    </div>
+  </div><!-- /#rider -->
+
+  <!-- ══════════════════════════════════════
+       DRIVER SECTION — واجهة السائق
+  ══════════════════════════════════════ -->
+  <div id="driver" class="sec">
+
+    <!-- بوابة الدخول: تظهر إذا لم يسجّل الدخول -->
+    <div id="driverGate">
+      <div class="card gate-card">
+        <i class="ti ti-steering-wheel gate-icon"></i>
+        <h2>بوابة السائقين</h2>
+        <p>سجّل الدخول بحسابك للوصول إلى لوحة تحكم السائق</p>
+        <button class="btn btn-green" data-action="openAuthModal" data-args='["driver"]'>
+          <i class="ti ti-login"></i> تسجيل الدخول / إنشاء حساب
+        </button>
+      </div>
+    </div>
+
+    <!-- المحتوى الفعلي: يظهر بعد تسجيل الدخول -->
+    <div id="driverContent">
+
+      <!-- بانر طلب إذن الإشعارات -->
+      <div class="fcm-banner" id="fcmBanner" style="display:none" data-action="requestFCMPermission">
+        <i class="ti ti-bell-ringing"></i>
+        <div class="fcm-banner-text">
+          <b>فعّل الإشعارات الفورية</b>
+          <span>اعرف بالطلبات الجديدة فوراً حتى لو التطبيق مغلق</span>
+        </div>
+        <i class="ti ti-chevron-left fcm-banner-arrow"></i>
+      </div>
+
+      <div class="driver-sticky-panel">
+        <div>
+          <div class="sticky-title">لوحة السائق</div>
+          <div class="sticky-sub">كل الأدوات الأساسية دائماً في متناول اليد</div>
+        </div>
+        <button class="btn-sm btn-outline" data-action="toggleDriverDrawer">
+          <i class="ti ti-info-circle"></i> بيانات السائق
+        </button>
+      </div>
+
+      <!-- تابات السائق: الطلبات الجديدة / معلوماتي / السجل -->
+      <div class="rider-tabs" style="margin-bottom:12px">
+        <button class="rtab active" id="drvTabRequests" data-action="switchDriverTab" data-args='["requests"]'>
+          <i class="ti ti-list" style="font-size:13px"></i> الطلبات الواردة
+        </button>
+        <button class="rtab" id="drvTabInfo" data-action="switchDriverTab" data-args='["info"]'>
+          <i class="ti ti-user-circle" style="font-size:13px"></i> معلوماتي
+        </button>
+        <button class="rtab" id="drvTabHistory" data-action="switchDriverTab" data-args='["history"]'>
+          <i class="ti ti-history" style="font-size:13px"></i> سجل رحلاتي
+        </button>
+      </div>
+
+      <!-- لوحة الطلبات الواردة — الصفحة الأولى (الأساسية) -->
+      <div id="driverRequestsPanel">
+        <p class="stitle" style="margin-bottom:10px">
+          <i class="ti ti-list"></i> الطلبات الواردة
+          <!-- زر تحديث يدوي للقائمة -->
+          <button data-action="renderDriver" style="margin-right:auto;background:var(--glight);border:none;border-radius:8px;padding:4px 10px;font-size:12px;color:var(--gdark);cursor:pointer;font-family:var(--font);font-weight:700">
+            <i class="ti ti-refresh"></i> تحديث
+          </button>
+          <!-- زر تبديل الوضع المضغوط لقائمة السائق -->
+          <button id="driverCompactToggle" data-action="toggleDriverCompact" style="margin-right:8px;background:transparent;border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--muted);cursor:pointer;font-family:var(--font);font-weight:700">
+            🔽 وضع مضغوط: إيقاف
+          </button>
+        </p>
+        <div id="driverList"></div>
+      </div>
+
+      <!-- لوحة معلوماتي — تبويب جديد (مخفي افتراضياً) -->
+      <div id="driverInfoPanel" style="display:none">
+        <!-- بطاقة دعم العملاء -->
+        <div class="card" style="margin-bottom:14px;">
+          <p class="stitle"><i class="ti ti-headset"></i> دعم العملاء</p>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <a href="tel:01201325774" class="btn btn-outline" style="flex:1;min-width:140px;justify-content:center;display:inline-flex;align-items:center;gap:8px;">
+              <i class="ti ti-phone"></i> اتصل بالدعم
+            </a>
+            <a href="mailto:a01201325774@gmail.com" class="btn btn-outline" style="flex:1;min-width:140px;justify-content:center;display:inline-flex;align-items:center;gap:8px;">
+              <i class="ti ti-mail"></i> أرسل بريدًا
+            </a>
+          </div>
+          <div style="margin-top:10px;font-size:13px;color:var(--muted);line-height:1.5">
+            هاتف الدعم: <b>01201325774</b><br/>
+            البريد الإلكتروني: <b>a01201325774@gmail.com</b>
+          </div>
+        </div>
+
+        <div class="accordion">
+          <div class="accordion-item expanded">
+            <button class="accordion-header" data-action="toggleAccordion" data-args='["$el"]' aria-expanded="true" aria-controls="driverProfilePanel">
+              <span><i class="ti ti-user-circle"></i> الملف الشخصي</span>
+              <i class="ti ti-chevron-left"></i>
+            </button>
+            <div class="accordion-body" id="driverProfilePanel">
+              <div id="driverProfileCard" class="profile-card" style="display:none">
+                <div id="driverAvatarWrap"></div>
+                <div class="profile-info">
+                  <div class="profile-name" id="driverProfileName">السائق</div>
+                  <div class="profile-phone" id="driverProfilePhone"></div>
+                  <div class="profile-rating" id="driverProfileRating">
+                    <span class="stars">☆☆☆☆☆</span>
+                    <span class="rating-val">لا يوجد تقييم بعد</span>
+                  </div>
+                  <!-- زر تبديل الحالة: متاح ↔ غير متاح -->
+                  <button class="profile-status status-offline" id="driverStatusBtn" data-action="toggleDriverStatus">
+                    <i class="ti ti-circle"></i> <span id="driverStatusTxt">غير متاح</span>
+                  </button>
+                </div>
+                <button class="profile-edit-btn" data-action="openProfileModal">
+                  <i class="ti ti-edit"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="accordion-item expanded">
+            <button class="accordion-header" data-action="toggleAccordion" data-args='["$el"]' aria-expanded="true" aria-controls="driverPricingPanel">
+              <span><i class="ti ti-adjustments"></i> إعدادات التسعير</span>
+              <i class="ti ti-chevron-left"></i>
+            </button>
+            <div class="accordion-body" id="driverPricingPanel">
+              <div class="card">
+                <p class="stitle"><i class="ti ti-adjustments"></i> إعدادات التسعير</p>
+                <div id="fbBannerDriver" class="fb-banner fb-off">
+                  <div class="fb-dot"></div>
+                  <span>جاري الاتصال بالسيرفر...</span>
+                </div>
+                <div id="rcDriverInfo" class="rc-banner" style="display:none;margin-bottom:10px">
+                  <i class="ti ti-cloud-check"></i>
+                  <span id="rcDriverInfoText">جاري جلب الأسعار من Remote Config...</span>
+                </div>
+                <div class="rate-row">
+                  <label>سعر الكيلومتر (جنيه)</label>
+                  <input id="dRate" type="number" value="10" min="1" max="200" step=".5"/>
+                </div>
+                <div class="rate-row">
+                  <label>رسوم الانطلاق (جنيه)</label>
+                  <input id="dBase" type="number" value="5" min="0" max="100" step="1"/>
+                </div>
+                <div class="formula-hint">
+                  <i class="ti ti-math-function"></i> السعر = رسوم الانطلاق + (المسافة × سعر الكيلومتر)
+                </div>
+                <button class="btn btn-green" data-action="saveSettings">
+                  <i class="ti ti-device-floppy"></i> حفظ الإعدادات
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ★ محفظة وإحصائيات -->
+          <div class="accordion-item expanded">
+            <button class="accordion-header" data-action="toggleAccordion" data-args='["$el"]' aria-expanded="true" aria-controls="walletStatsPanel">
+              <span><i class="ti ti-wallet"></i> المحفظة والإحصائيات</span>
+              <i class="ti ti-chevron-left"></i>
+            </button>
+            <div class="accordion-body" id="walletStatsPanel">
+              <div class="wallet-details-body">
+                <div class="stats">
+                  <div class="stat"><div class="stat-n" id="stTotal">0</div><div class="stat-l">إجمالي</div></div>
+                  <div class="stat"><div class="stat-n" id="stDone">0</div><div class="stat-l">نُفِّذت</div></div>
+                  <div class="stat"><div class="stat-n" id="stPending">0</div><div class="stat-l">تنتظر</div></div>
+                </div>
+                <div class="stats stats-secondary">
+                  <div class="stat"><div class="stat-n" id="stCompletedTrips">0</div><div class="stat-l">رحلات مكتملة</div></div>
+                  <div class="stat"><div class="stat-n" id="stOwedFees">0 جنيه</div><div class="stat-l">مستحقات</div></div>
+                </div>
+                <!-- ★ كارت المحفظة الديناميكي — يُحدَّث من wallet.js -->
+                <div id="driverWalletCard"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- لوحة سجل الرحلات -->
+      <div id="driverHistoryPanel" style="display:none">
+        <p class="stitle" style="margin-bottom:10px"><i class="ti ti-history"></i> سجل رحلاتي</p>
+        <div id="driverHistoryList"></div>
+      </div>
+
+      <div id="driverInfoDrawer" class="drawer" aria-hidden="true">
+        <div class="drawer-shell">
+          <div class="drawer-header">
+            <div>
+              <div class="drawer-title">بطاقة السائق المختصرة</div>
+              <div class="drawer-sub">عرض سريع للمعلومات الأساسية وحالة الخدمة</div>
+            </div>
+            <button class="drawer-close" data-action="toggleDriverDrawer" aria-label="إغلاق">
+              <i class="ti ti-x"></i>
+            </button>
+          </div>
+          <div class="drawer-body" id="driverDrawerBody">
+            <div class="drawer-row"><b>الاسم</b><span id="drawerDriverName">السائق</span></div>
+            <div class="drawer-row"><b>الهاتف</b><span id="drawerDriverPhone">لم يتم تسجيل رقم</span></div>
+            <div class="drawer-row"><b>الحالة</b><span id="drawerDriverStatus">غير متاح</span></div>
+            <div class="drawer-row"><b>التقييم</b><span id="drawerDriverRating">لا يوجد تقييم بعد</span></div>
+            <div class="drawer-row"><b>البريد الإلكتروني</b><span id="drawerDriverEmail">—</span></div>
+            <div class="drawer-actions">
+              <button class="btn btn-green" data-action="toggleDriverStatus">تبديل الحالة</button>
+              <button class="btn btn-outline" data-action="openProfileModal">تعديل الملف</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /#driverContent -->
+  </div><!-- /#driver -->
+
+</div><!-- /.app -->
+
+<!-- ══════════════════════════════════════
+     OVERLAYS & MODALS
+     كل ما يلي يظهر فوق الشاشة الرئيسية
+══════════════════════════════════════ -->
+
+<!-- Accept Loader: يظهر لثانية عند ضغط السائق "قبول" -->
+<div id="acceptLoader">
+  <div class="accept-loader-ring"></div>
+  <div class="accept-loader-txt">جاري قبول الرحلة...</div>
+  <div class="accept-loader-sub">يرجى الانتظار لحظة</div>
+</div>
+
+<!-- Active Trip Overlay: شاشة الرحلة الكاملة للسائق والراكب -->
+<div id="activeTripOverlay">
+  <div class="atp-header">
+    <i class="ti ti-navigation" style="font-size:24px;color:#fff;flex-shrink:0"></i>
+    <div class="atp-header-info">
+      <div class="atp-role-badge" id="atpRoleBadge">—</div>
+      <h2 id="atpHeaderTitle">رحلة نشطة</h2>
+      <p id="atpHeaderSub">جاري التتبع الحي</p>
+    </div>
+    <!-- زر تصغير الشاشة (لا يُغلقها نهائياً) -->
+    <button class="lto-close-btn" data-action="closeActiveTripOverlay" title="تصغير">
+      <i class="ti ti-chevron-down"></i>
+    </button>
+  </div>
+  <!-- خريطة الرحلة الحية -->
+  <div class="atp-map-wrap">
+    <div id="activeTripMap"></div>
+  </div>
+  <div class="atp-body">
+    <!-- شريط الحالة -->
+    <div class="atp-status-bar">
+      <div class="atp-pulse"></div>
+      <div class="atp-status-txt" id="atpStatusTxt">🛺 السائق في الطريق إليك</div>
+    </div>
+    <!-- إحصائيات: مسافة / وقت / سعر -->
+    <div class="atp-stats-grid">
+      <div class="atp-stat">
+        <div class="atp-stat-val" id="atpDist">—</div>
+        <div class="atp-stat-lbl">كيلومتر</div>
+      </div>
+      <div class="atp-stat">
+        <div class="atp-stat-val" id="atpETA">—</div>
+        <div class="atp-stat-lbl">دقيقة ETA</div>
+      </div>
+      <div class="atp-stat">
+        <div class="atp-stat-val" id="atpPrice">—</div>
+        <div class="atp-stat-lbl">جنيه</div>
+      </div>
+    </div>
+    <!-- بطاقة الشخص: تعرض بيانات السائق للراكب والعكس -->
+    <div class="atp-person-label" id="atpPersonCardLabel">—</div>
+    <div class="atp-person-card" id="atpPersonCard">
+      <div class="atp-avatar" id="atpPersonAvatar">🛺</div>
+      <div class="atp-person-info">
+        <div class="atp-person-name" id="atpPersonName">—</div>
+        <div class="atp-person-sub"  id="atpPersonSub">—</div>
+        <span class="atp-person-vehicle" id="atpPersonVehicle" style="display:none"></span>
+      </div>
+      <a id="atpCallBtn" href="#" class="atp-call-pill">
+        <i class="ti ti-phone"></i> اتصل
+      </a>
+    </div>
+    <!-- أزرار الإجراءات -->
+    <div class="atp-actions">
+      <!-- زر تبديل الدردشة المدمجة (مع شارة عدد الرسائل غير المقروءة) -->
+      <button class="atp-chat-toggle-btn" id="atpChatToggleBtn" data-action="toggleInlineChat">
+        <i class="ti ti-message-circle"></i> الدردشة
+        <span class="atp-chat-unread-dot" id="atpChatUnreadDot">0</span>
+      </button>
+      <!-- زر بدء الرحلة — للسائق فقط، قبل الضغط على "تم التنفيذ" -->
+      <button class="atp-start-btn" id="atpStartBtn" data-action="atpStartAction">
+        <i class="ti ti-player-play"></i> بدء الرحلة
+      </button>
+      <!-- زر إنهاء الرحلة — يظهر بعد "بدء الرحلة" -->
+      <button class="atp-done-btn" id="atpDoneBtn" style="display:none" data-action="atpDoneAction">
+        <i class="ti ti-flag-check"></i> تم التنفيذ
+      </button>
+    </div>
+
+    <!-- Inline Chat Panel: الدردشة المدمجة داخل الشاشة -->
+    <div class="atp-chat-panel" id="atpChatPanel">
+      <div class="atp-chat-panel-header">
+        <i class="ti ti-message-2" style="color:#fff;font-size:16px"></i>
+        <span id="atpChatPanelTitle">الدردشة</span>
+        <button class="atp-chat-panel-close" data-action="toggleInlineChat">
+          <i class="ti ti-chevron-down"></i>
+        </button>
+      </div>
+      <div class="atp-inline-messages" id="atpInlineMessages">
+        <div style="text-align:center;color:#aaa;font-size:12px;padding:20px 0">
+          <i class="ti ti-message-off" style="font-size:22px;display:block;margin-bottom:6px"></i>
+          لا توجد رسائل بعد
+        </div>
+      </div>
+      <div class="atp-inline-input-bar">
+        <!-- Enter يرسل الرسالة، Shift+Enter سطر جديد -->
+        <textarea class="atp-inline-input" id="atpInlineInput"
+          placeholder="اكتب رسالتك..."
+          rows="1"
+         
+        ></textarea>
+        <button class="atp-inline-send" data-action="sendInlineChatMsg">
+          <i class="ti ti-send"></i>
+        </button>
+      </div>
+    </div>
+    <!-- زر إلغاء الرحلة (أسفل الشاشة) -->
+    <button class="atp-cancel-btn" id="atpCancelBtn" data-action="atpCancelAction">
+      <i class="ti ti-x"></i> إلغاء الرحلة
+    </button>
+  </div>
+</div><!-- /#activeTripOverlay -->
+
+<!-- Waiting Overlay: شاشة الانتظار بعد إرسال الطلب -->
+<div id="waitingOverlay">
+  <div class="waiting-spinner"></div>
+  <div class="waiting-title">جاري البحث عن سواق...</div>
+  <div class="waiting-sub">
+    طلبك اتبعت للسواقين القريبين<br/>
+    <div class="waiting-dots"><span></span><span></span><span></span></div>
+  </div>
+  <div class="waiting-trip-info" id="waitingTripInfo"></div>
+  <!-- عروض السواقين (مزاد متعدد) -->
+  <div class="offer-panel" id="offerPanel">
+    <div class="offer-badge">🎉 وصلتك عروض من السواقين</div>
+    <div class="offer-list" id="offerList"></div>
+    <button class="btn btn-outline offer-reject-all" data-action="rejectAllOffers">
+      <i class="ti ti-x"></i> رفض كل العروض
+    </button>
+  </div>
+  <button class="waiting-cancel" data-action="cancelRequest">
+    <i class="ti ti-x"></i> إلغاء الطلب
+  </button>
+</div>
+
+<!-- Live Track Overlay: شاشة التتبع القديمة (v17 — محتفظ بها للتوافق) -->
+<div id="liveTrackOverlay">
+  <div class="lto-header">
+    <i class="ti ti-navigation" style="font-size:26px;color:#fff;flex-shrink:0"></i>
+    <div class="lto-header-info">
+      <h2>تتبع رحلتك الآن</h2>
+      <p id="ltoHeaderSub">السائق في الطريق إليك</p>
+    </div>
+    <button class="lto-close-btn" data-action="closeLiveTrack">
+      <i class="ti ti-chevron-down"></i>
+    </button>
+  </div>
+  <div class="lto-map">
+    <div id="liveTrackMap"></div>
+  </div>
+  <div class="lto-panel">
+    <div class="lto-status-row">
+      <div class="lto-pulse-dot"></div>
+      <div class="lto-status-txt" id="ltoStatusTxt">🛺 السائق في الطريق إليك</div>
+    </div>
+    <div class="lto-info-grid">
+      <div class="lto-info-item">
+        <div class="lto-val" id="ltoDistVal">—</div>
+        <div class="lto-lbl">كيلومتر (المسافة)</div>
+      </div>
+      <div class="lto-info-item">
+        <div class="lto-val" id="ltoTimeVal">—</div>
+        <div class="lto-lbl">دقيقة (متوقع)</div>
+      </div>
+    </div>
+    <div class="lto-driver-row">
+      <div class="lto-driver-avatar" id="ltoDriverAvatar">🛺</div>
+      <div class="lto-driver-info">
+        <div class="lto-driver-name" id="ltoDriverName">السائق</div>
+        <div class="lto-driver-sub" id="ltoDriverPhone">رقم الهاتف غير متاح</div>
+      </div>
+      <a id="ltoCallBtn" href="#" class="lto-call-btn">
+        <i class="ti ti-phone"></i> اتصل
+      </a>
+    </div>
+    <div class="lto-actions">
+      <button class="lto-chat-open-btn" data-action="openChat">
+        <i class="ti ti-message-circle"></i> الدردشة
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Chat Overlay: شاشة الدردشة الكاملة -->
+<div id="chatOverlay">
+  <div class="chat-header">
+    <i class="ti ti-message-2" style="font-size:24px;color:#fff;flex-shrink:0"></i>
+    <div class="chat-header-info">
+      <h2 id="chatHeaderTitle">الدردشة</h2>
+      <p id="chatHeaderSub">رحلة نشطة</p>
+    </div>
+    <button class="chat-close-btn" data-action="closeChat">
+      <i class="ti ti-x"></i>
+    </button>
+  </div>
+  <div class="chat-messages" id="chatMessages">
+    <div class="chat-empty">
+      <i class="ti ti-message-off"></i>
+      لا توجد رسائل بعد — ابدأ المحادثة!
+    </div>
+  </div>
+  <div class="chat-input-bar">
+    <!-- autoResizeChat: يكبّر مربع النص تلقائياً مع الكتابة -->
+    <textarea id="chatInput" placeholder="اكتب رسالتك..." rows="1"
+      data-on-input="autoResizeChat" data-args='["$el"]'
+     
+    ></textarea>
+    <button class="chat-send-btn" data-action="sendChatMsg">
+      <i class="ti ti-send"></i>
+    </button>
+  </div>
+</div>
+
+<!-- Chat FAB: زر الدردشة العائم — يظهر فقط أثناء الرحلة -->
+<button class="chat-fab" id="chatFab" data-action="openChat">
+  <i class="ti ti-message-circle"></i>
+  <!-- شارة عدد الرسائل غير المقروءة -->
+  <span class="chat-fab-badge" id="chatFabBadge">0</span>
+</button>
+
+<!-- Toast: الرسائل المؤقتة (تختفي بعد 3.2 ثانية) -->
+<div class="toast" id="toast"></div>
+
+<!-- Account Menu: قائمة حساب المستخدم المنسدلة -->
+<div id="accountMenu" style="display:none;position:fixed;inset:0;z-index:7900;background:rgba(0,0,0,.4);backdrop-filter:blur(3px)" data-action="closeAccountMenu">
+  <div class="acct-menu-box" data-stop="1">
+    <div class="acct-menu-header">
+      <div class="acct-menu-avatar" id="acctMenuAvatar">👤</div>
+      <div class="acct-menu-info">
+        <div class="acct-menu-name" id="acctMenuName">—</div>
+        <div class="acct-menu-email" id="acctMenuEmail">—</div>
+      </div>
+    </div>
+    <div class="acct-menu-items">
+      <button class="acct-menu-item" data-action="openProfileFromMenu">
+        <i class="ti ti-user-edit"></i> تعديل البيانات
+      </button>
+      <button class="acct-menu-item" data-action="goMyTrips">
+        <i class="ti ti-history"></i> سجل الرحلات
+      </button>
+      <div class="acct-menu-divider"></div>
+      <button class="acct-menu-item acct-logout" data-action="logoutFromMenu">
+        <i class="ti ti-logout"></i> تسجيل الخروج بحساب مختلف
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Chat Notification Popup: يظهر فوق الشاشة عند وصول رسالة جديدة -->
+<div id="chatNotifPopup" style="display:none;position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:9500;min-width:280px;max-width:340px">
+  <div class="chat-notif-box">
+    <div class="chat-notif-header">
+      <i class="ti ti-message-circle" style="font-size:18px;color:var(--green)"></i>
+      <span id="chatNotifSender" style="font-weight:800;flex:1;margin-right:8px">رسالة جديدة</span>
+      <button data-action="closeChatNotif" style="background:none;border:none;cursor:pointer;color:#999;font-size:16px"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="chat-notif-msg" id="chatNotifMsg">...</div>
+    <button class="chat-notif-reply-btn" data-action="openChatFromNotif">
+      <i class="ti ti-send"></i> رد سريع
+    </button>
+    <!-- شريط تقدم يُغلق الـ popup تلقائياً بعد 6 ثوانٍ -->
+    <div class="chat-notif-progress" id="chatNotifProgress"></div>
+  </div>
+</div>
+
+<!-- Auth Modal: تسجيل الدخول وإنشاء الحساب -->
+<div id="authModal">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <i class="ti ti-motorbike"></i>
+      <h2>وردان رايد</h2>
+      <p>سجّل الدخول أو أنشئ حساباً جديداً</p>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-action="switchAuthTab" data-args='["login"]'>تسجيل الدخول</button>
+      <button class="auth-tab" data-action="switchAuthTab" data-args='["register"]'>حساب جديد</button>
+    </div>
+    <!-- رسالة خطأ المصادقة -->
+    <div class="auth-err" id="authErr"></div>
+    <!-- فورم تسجيل الدخول -->
+    <div class="auth-form active" id="loginForm">
+      <label>البريد الإلكتروني</label>
+      <input id="loginEmail" type="email" placeholder="example@gmail.com" inputmode="email"/>
+      <label>كلمة المرور</label>
+      <input id="loginPass" type="password" placeholder="••••••••"/>
+      <button class="btn btn-green" data-action="doLogin">
+        <i class="ti ti-login"></i> دخول
+      </button>
+    </div>
+    <!-- فورم إنشاء حساب جديد -->
+    <div class="auth-form" id="registerForm">
+      <label>اسمك الكامل</label>
+      <input id="regName" type="text" placeholder="مثال: محمد أحمد"/>
+      <label>رقم الموبايل</label>
+      <input id="regPhone" type="tel" placeholder="01xxxxxxxxx"/>
+      <label>البريد الإلكتروني</label>
+      <input id="regEmail" type="email" placeholder="example@gmail.com" inputmode="email"/>
+      <label>كلمة المرور</label>
+      <input id="regPass" type="password" placeholder="6 أحرف على الأقل"/>
+      <button class="btn btn-green" data-action="doRegister">
+        <i class="ti ti-user-plus"></i> إنشاء الحساب
+      </button>
+    </div>
+    <button class="btn btn-outline" style="margin-top:10px" data-action="closeAuthModal">إلغاء</button>
+  </div>
+</div>
+
+<!-- Profile Edit Modal: تعديل اسم السائق وصورته ورقمه -->
+<div id="profileModal">
+  <div class="profile-sheet">
+    <div class="modal-handle"></div>
+    <p class="stitle"><i class="ti ti-user-edit"></i> تعديل الملف الشخصي</p>
+    <div class="avatar-upload-wrap">
+      <div id="editAvatarPreview" class="avatar-preview-placeholder"><i class="ti ti-user"></i></div>
+      <!-- الـ label يفتح حوار اختيار الصورة (الـ input مخفي بـ CSS) -->
+      <label class="avatar-upload-label" for="avatarFileInput">
+        <i class="ti ti-camera"></i> اختر صورة شخصية
+      </label>
+      <input type="file" id="avatarFileInput" accept="image/*" data-on-change="previewAvatar" data-args='["$evt"]'/>
+    </div>
+    <label>الاسم</label>
+    <input id="editName" type="text" placeholder="اسمك الكامل"/>
+    <label>رقم الموبايل</label>
+    <input id="editPhone" type="tel" placeholder="01xxxxxxxxx"/>
+    <button class="btn btn-green" data-action="saveProfile">
+      <i class="ti ti-device-floppy"></i> حفظ التغييرات
+    </button>
+    <button class="btn btn-outline" style="margin-top:8px" data-action="closeProfileModal">إلغاء</button>
+    <button class="btn btn-red" style="margin-top:8px" data-action="doLogout">
+      <i class="ti ti-logout"></i> تسجيل الخروج
+    </button>
+  </div>
+</div>
+
+<!-- Rating Modal: تقييم الرحلة بالنجوم -->
+<div class="rating-modal" id="ratingModal">
+  <div class="rating-sheet">
+    <h3>قيّم رحلتك</h3>
+    <p id="ratingDriverName">كيف كانت تجربتك مع السائق؟</p>
+    <div class="star-picker" id="starPicker">
+      <!-- setStar(n) تُضيء النجوم من 1 إلى n -->
+      <button class="star-btn" data-action="setStar" data-args='[1]'>★</button>
+      <button class="star-btn" data-action="setStar" data-args='[2]'>★</button>
+      <button class="star-btn" data-action="setStar" data-args='[3]'>★</button>
+      <button class="star-btn" data-action="setStar" data-args='[4]'>★</button>
+      <button class="star-btn" data-action="setStar" data-args='[5]'>★</button>
+    </div>
+    <button class="btn btn-green" data-action="submitRating">
+      <i class="ti ti-star"></i> إرسال التقييم
+    </button>
+    <button class="btn btn-outline" style="margin-top:8px" data-action="closeRatingModal">تخطي</button>
+  </div>
+</div>
+
+<!-- Admin Dashboard: لوحة تحكم المشرف -->
+<div id="adminDash">
+  <div class="admin-header">
+    <i class="ti ti-shield-check" style="color:#fff;font-size:22px"></i>
+    <h1>لوحة تحكم المشرف</h1>
+    <button data-action="closeAdmin"><i class="ti ti-x"></i></button>
+  </div>
+  <div class="admin-body">
+
+    <!-- المراقبة الحية -->
+    <div class="admin-section-title"><i class="ti ti-activity"></i> المراقبة الحية</div>
+    <div class="monitor-card">
+      <div class="monitor-item">
+        <div class="monitor-n mon-online" id="adminOnlineCount">0</div>
+        <div class="monitor-l">سائق متصل</div>
+      </div>
+      <div class="monitor-item">
+        <div class="monitor-n mon-trips" id="adminActiveTrips">0</div>
+        <div class="monitor-l">رحلة نشطة</div>
+      </div>
+    </div>
+    <div class="admin-stats">
+      <div class="admin-stat">
+        <div class="admin-stat-n" id="adminTotalDrivers">0</div>
+        <div class="admin-stat-l">إجمالي السائقين</div>
+      </div>
+      <div class="admin-stat">
+        <div class="admin-stat-n" id="adminApprovedDrivers">0</div>
+        <div class="admin-stat-l">سائقين نشطين</div>
+      </div>
+    </div>
+
+    <!-- تابات لوحة الأدمن -->
+    <div class="admin-tabs">
+      <button class="admin-tab admin-tab-active" id="adminTab_drivers" data-action="adminSwitchTab" data-args='["drivers"]'>
+        <i class="ti ti-users"></i> السائقين
+      </button>
+      <button class="admin-tab" id="adminTab_trips" data-action="adminSwitchTab" data-args='["trips"]'>
+        <i class="ti ti-route"></i> الرحلات
+      </button>
+      <button class="admin-tab" id="adminTab_emails" data-action="adminSwitchTab" data-args='["emails"]'>
+        <i class="ti ti-mail"></i> الإيميلات
+      </button>
+      <button class="admin-tab" id="adminTab_settlements" data-action="adminSwitchTab" data-args='["settlements"]'>
+        <i class="ti ti-cash"></i> التسويات
+      </button>
+    </div>
+
+    <!-- تاب السائقين -->
+    <div id="adminPane_drivers">
+      <div id="adminDriversList">
+        <div class="empty"><i class="ti ti-loader"></i>جاري التحميل...</div>
+      </div>
+    </div>
+
+    <!-- تاب الرحلات -->
+    <div id="adminPane_trips" style="display:none"></div>
+
+    <!-- تاب الإيميلات -->
+    <div id="adminPane_emails" style="display:none"></div>
+
+    <!-- ★ تاب التسويات المالية -->
+    <div id="adminPane_settlements" style="display:none"></div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     JAVASCRIPT — ES6 Modules (v28)
+     app-main.js يستورد باقي الوحدات تلقائياً
+     Leaflet يجب أن يكون script عادي قبله (موجود في <head>)
+══════════════════════════════════════ -->
+<script type="module" src="js/app-main.js"></script>
+
+</body>
+              </html>

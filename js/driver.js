@@ -33,7 +33,7 @@ import {
   fetchDriverTrips
 } from './trips.js';
 import { calcCommission, buildProfitBreakdown } from './finance.js';
-import { trackEvent } from './firebase-config.js';
+import { trackEvent, ADMIN_EMAIL } from './firebase-config.js';
 import { R } from './runtime.js';
 import {
   loadDriverWallet,
@@ -204,7 +204,8 @@ export async function acceptReq(id) {
     window.openAuthModal('driver');
     return;
   }
-  if (S.currentDriverData && S.currentDriverData.isApproved !== true) {
+  const _isAdmin = !!(S.currentUser && S.currentUser.email === ADMIN_EMAIL);   // ★ v37.1: المشرف يقبل بدون موافقة
+  if (!_isAdmin && S.currentDriverData && S.currentDriverData.isApproved !== true) {
     showToast('⏳ حسابك لسه في انتظار موافقة المشرف');
     return;
   }

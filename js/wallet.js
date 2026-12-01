@@ -205,6 +205,14 @@ export async function renderAdminSettlementsTab() {
   const pending  = entries.filter(e => e.status === 'pending');
   const resolved = entries.filter(e => e.status !== 'pending');
 
+  // ★ v33: احسب المستحق الفعلي لكل طلب معلّق قبل الموافقة
+  await Promise.all(pending.map(async e => {
+    try {
+      const w = await loadDriverWallet(e.driverUid);
+      e.recomputedOwed = num(w.owed);
+    } catch (_) { e.recomputedOwed = null; }
+  }));
+
   let html = '';
   if (pending.length) {
     html += `<div class="admin-section-title" style="margin-bottom:10px">
@@ -243,6 +251,12 @@ function _settlementCard(e, showActions) {
         ${e.resolvedAt ? `<div style="font-size:11px;color:var(--muted)">${fmtDateTime(e.resolvedAt)}</div>` : ''}
       </div>
     </div>
+    ${showActions && e.recomputedOwed !== null && e.recomputedOwed !== undefined ? `
+    <div class="settle-recheck" style="font-size:12px;margin-top:6px;color:${e.recomputedOwed < num(e.amount) ? '#b91c1c' : '#047857'}">
+      <i class="ti ti-calculator" style="font-size:12px"></i>
+      المستحق الفعلي الآن: ${money(e.recomputedOwed)} جنيه
+      ${e.recomputedOwed < num(e.amount) ? ' — المبلغ المطلوب أكبر من المستحق، راجع قبل الموافقة' : ''}
+    </div>` : ''}
     ${showActions ? `
     <div class="settle-actions">
       <button class="dac-btn dac-approve" data-action="approveSettlement" data-args='${escAttr(JSON.stringify([e.id]))}'>

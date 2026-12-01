@@ -3,29 +3,29 @@
     ".read": false,
     ".write": false,
     "requests": {
-      ".read": "auth != null && (auth.token.email === 'saied@gmail.com' || (query.orderByChild === 'status' && (query.equalTo === 'pending' || query.equalTo === 'bidding') && root.child('drivers').child(auth.uid).child('isApproved').val() === true) || (query.orderByChild === 'riderUid' && query.equalTo === auth.uid) || (query.orderByChild === 'driverUid' && query.equalTo === auth.uid))",
+      ".read": "auth != null && (auth.token.email === 'a01201325774@gmail.com' || (query.orderByChild === 'status' && (query.equalTo === 'pending' || query.equalTo === 'bidding') && root.child('drivers').child(auth.uid).child('isApproved').val() === true) || (query.orderByChild === 'riderUid' && query.equalTo === auth.uid) || (query.orderByChild === 'driverUid' && query.equalTo === auth.uid))",
       ".indexOn": [
         "status",
         "riderUid",
         "driverUid"
       ],
       "$rid": {
-        ".read": "auth != null && (data.child('riderUid').val() === auth.uid || data.child('driverUid').val() === auth.uid || auth.token.email === 'saied@gmail.com' || ((data.child('status').val() === 'pending' || data.child('status').val() === 'bidding') && root.child('drivers').child(auth.uid).child('isApproved').val() === true))",
-        ".write": "auth != null && (auth.token.email === 'saied@gmail.com' || (data.exists() ? (data.child('riderUid').val() === auth.uid    || data.child('driverUid').val() === auth.uid    || (root.child('drivers').child(auth.uid).child('isApproved').val() === true        && ((newData.child('status').val() === 'bidding' && !newData.child('driverUid').exists()             && (data.child('status').val() === 'pending' || data.child('status').val() === 'bidding'))         || (newData.child('status').val() === 'accepted' && newData.child('driverUid').val() === auth.uid             && (data.child('status').val() === 'pending' || data.child('status').val() === 'bidding'))))) : (newData.child('riderUid').val() === auth.uid && newData.child('status').val() === 'pending')))",
+        ".read": "auth != null && (data.child('riderUid').val() === auth.uid || data.child('driverUid').val() === auth.uid || auth.token.email === 'a01201325774@gmail.com' || ((data.child('status').val() === 'pending' || data.child('status').val() === 'bidding') && root.child('drivers').child(auth.uid).child('isApproved').val() === true))",
+        ".write": "auth != null && (auth.token.email === 'a01201325774@gmail.com' || (data.exists() ? (data.child('riderUid').val() === auth.uid    || data.child('driverUid').val() === auth.uid    || (root.child('drivers').child(auth.uid).child('isApproved').val() === true        && ((newData.child('status').val() === 'bidding' && !newData.child('driverUid').exists()             && (data.child('status').val() === 'pending' || data.child('status').val() === 'bidding'))         || (newData.child('status').val() === 'accepted' && newData.child('driverUid').val() === auth.uid             && (data.child('status').val() === 'pending' || data.child('status').val() === 'bidding'))))) : (newData.child('riderUid').val() === auth.uid && newData.child('status').val() === 'pending')))",
         "riderUid": {
-          ".validate": "newData.isString() && (newData.val() === data.val() || newData.val() === auth.uid || auth.token.email === 'saied@gmail.com')"
+          ".validate": "newData.isString() && (newData.val() === data.val() || newData.val() === auth.uid || auth.token.email === 'a01201325774@gmail.com')"
         },
         "driverUid": {
-          ".validate": "newData.val() === data.val() || auth.token.email === 'saied@gmail.com' || (newData.val() === auth.uid && data.parent().child('riderUid').val() !== auth.uid && (!data.parent().exists() || data.parent().child('status').val() === 'pending' || data.parent().child('status').val() === 'bidding')) || (newData.parent().child('riderUid').val() === auth.uid && (data.parent().child('status').val() === 'pending' || data.parent().child('status').val() === 'bidding') && newData.parent().child('offers').child(newData.val()).child('uid').val() === newData.val())"
+          ".validate": "newData.val() === data.val() || auth.token.email === 'a01201325774@gmail.com' || (newData.val() === auth.uid && data.parent().child('riderUid').val() !== auth.uid && (!data.parent().exists() || data.parent().child('status').val() === 'pending' || data.parent().child('status').val() === 'bidding')) || (newData.parent().child('riderUid').val() === auth.uid && (data.parent().child('status').val() === 'pending' || data.parent().child('status').val() === 'bidding') && newData.parent().child('offers').child(newData.val()).child('uid').val() === newData.val())"
         },
         "status": {
-          ".validate": "newData.isString() && newData.val().matches(/^(pending|bidding|accepted|inprogress|done|rejected|cancelled_by_driver|cancelled_by_rider|cancelled_by_system)$/) && (auth.token.email === 'saied@gmail.com' || newData.val() === data.val() || (!data.exists() && newData.val() === 'pending') || (newData.val() === 'bidding' && (data.val() === 'pending' || data.val() === 'bidding')) || (newData.val() === 'accepted' && (data.val() === 'pending' || data.val() === 'bidding')) || (newData.val() === 'accepted' && newData.parent().child('driverUid').exists() && data.parent().child('riderUid').val() === auth.uid && newData.parent().child('offers').child(newData.parent().child('driverUid').val()).exists() && (data.val() === 'pending' || data.val() === 'bidding')) || (newData.val() === 'inprogress' && data.val() === 'accepted') || (newData.val() === 'done' && (data.val() === 'accepted' || data.val() === 'inprogress')) || (newData.val() === 'pending' && data.val() === 'bidding' && data.parent().child('riderUid').val() === auth.uid) || (newData.val().matches(/^(rejected|cancelled_by_driver|cancelled_by_rider|cancelled_by_system)$/) && (data.val() === 'pending' || data.val() === 'bidding' || data.val() === 'accepted' || data.val() === 'inprogress')))"
+          ".validate": "newData.isString() && newData.val().matches(/^(pending|bidding|accepted|inprogress|done|rejected|cancelled_by_driver|cancelled_by_rider|cancelled_by_system)$/) && (auth.token.email === 'a01201325774@gmail.com' || newData.val() === data.val() || (!data.exists() && newData.val() === 'pending') || (newData.val() === 'bidding' && (data.val() === 'pending' || data.val() === 'bidding')) || (newData.val() === 'accepted' && (data.val() === 'pending' || data.val() === 'bidding')) || (newData.val() === 'accepted' && newData.parent().child('driverUid').exists() && data.parent().child('riderUid').val() === auth.uid && newData.parent().child('offers').child(newData.parent().child('driverUid').val()).exists() && (data.val() === 'pending' || data.val() === 'bidding')) || (newData.val() === 'inprogress' && data.val() === 'accepted') || (newData.val() === 'done' && (data.val() === 'accepted' || data.val() === 'inprogress')) || (newData.val() === 'pending' && data.val() === 'bidding' && data.parent().child('riderUid').val() === auth.uid) || (newData.val().matches(/^(rejected|cancelled_by_driver|cancelled_by_rider|cancelled_by_system)$/) && (data.val() === 'pending' || data.val() === 'bidding' || data.val() === 'accepted' || data.val() === 'inprogress')))"
         },
         "price": {
-          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000 && (newData.val() === data.val() || auth.token.email === 'saied@gmail.com' || (newData.parent().child('riderUid').val() === auth.uid && (!data.parent().exists() || data.parent().child('status').val() === 'pending' || data.parent().child('status').val() === 'bidding')))"
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000 && (newData.val() === data.val() || auth.token.email === 'a01201325774@gmail.com' || (newData.parent().child('riderUid').val() === auth.uid && (!data.parent().exists() || data.parent().child('status').val() === 'pending' || data.parent().child('status').val() === 'bidding')))"
         },
         "acceptedPrice": {
-          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000 && (newData.val() === data.val() || auth.token.email === 'saied@gmail.com' || (newData.parent().child('driverUid').val() === auth.uid && (data.parent().child('status').val() === 'pending' || data.parent().child('status').val() === 'bidding')     && (newData.val() === newData.parent().child('price').val())) || (newData.parent().child('driverUid').exists() && (data.parent().child('status').val() === 'pending' || data.parent().child('status').val() === 'bidding') && newData.parent().child('riderUid').val() === auth.uid && newData.parent().child('offers').child(newData.parent().child('driverUid').val()).child('price').val() === newData.val()) || (!data.exists() && newData.parent().child('riderUid').val() === auth.uid && (newData.val() === newData.parent().child('price').val() || newData.val() === newData.parent().child('driverOffer').val())))"
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000 && (newData.val() === data.val() || auth.token.email === 'a01201325774@gmail.com' || (newData.parent().child('driverUid').val() === auth.uid && (data.parent().child('status').val() === 'pending' || data.parent().child('status').val() === 'bidding')     && (newData.val() === newData.parent().child('price').val())) || (newData.parent().child('driverUid').exists() && (data.parent().child('status').val() === 'pending' || data.parent().child('status').val() === 'bidding') && newData.parent().child('riderUid').val() === auth.uid && newData.parent().child('offers').child(newData.parent().child('driverUid').val()).child('price').val() === newData.val()) || (!data.exists() && newData.parent().child('riderUid').val() === auth.uid && (newData.val() === newData.parent().child('price').val() || newData.val() === newData.parent().child('driverOffer').val())))"
         },
         "name": {
           ".validate": "newData.isString() && newData.val().length <= 60"
@@ -40,17 +40,17 @@
           ".validate": "newData.isString() && newData.val().length <= 120"
         },
         "messages": {
-          ".read": "auth != null && (data.parent().child('riderUid').val() === auth.uid || data.parent().child('driverUid').val() === auth.uid || auth.token.email === 'saied@gmail.com')",
+          ".read": "auth != null && (data.parent().child('riderUid').val() === auth.uid || data.parent().child('driverUid').val() === auth.uid || auth.token.email === 'a01201325774@gmail.com')",
           ".write": "auth != null && (data.parent().child('riderUid').val() === auth.uid || data.parent().child('driverUid').val() === auth.uid)",
           "$mid": {
             ".validate": "newData.hasChildren(['text','ts','senderRole']) && newData.child('text').isString() && newData.child('text').val().length <= 1000 && newData.child('senderRole').val().matches(/^(rider|driver)$/)"
           }
         },
         "offers": {
-          ".read": "auth != null && (data.parent().child('riderUid').val() === auth.uid || auth.token.email === 'saied@gmail.com')",
+          ".read": "auth != null && (data.parent().child('riderUid').val() === auth.uid || auth.token.email === 'a01201325774@gmail.com')",
           "$oid": {
-            ".write": "auth != null && (auth.token.email === 'saied@gmail.com' || ($oid === auth.uid && root.child('drivers').child(auth.uid).child('isApproved').val() === true) || (!newData.exists() && data.parent().parent().child('riderUid').val() === auth.uid))",
-            ".validate": "!newData.exists() || ((auth.token.email === 'saied@gmail.com' || ($oid === auth.uid && root.child('drivers').child(auth.uid).child('isApproved').val() === true)) && newData.hasChildren(['price','uid','ts']) && newData.child('uid').val() === $oid && newData.child('price').isNumber() && newData.child('price').val() > 0 && newData.child('price').val() <= 1000)"
+            ".write": "auth != null && (auth.token.email === 'a01201325774@gmail.com' || ($oid === auth.uid && root.child('drivers').child(auth.uid).child('isApproved').val() === true) || (!newData.exists() && data.parent().parent().child('riderUid').val() === auth.uid))",
+            ".validate": "!newData.exists() || ((auth.token.email === 'a01201325774@gmail.com' || ($oid === auth.uid && root.child('drivers').child(auth.uid).child('isApproved').val() === true)) && newData.hasChildren(['price','uid','ts']) && newData.child('uid').val() === $oid && newData.child('price').isNumber() && newData.child('price').val() > 0 && newData.child('price').val() <= 1000)"
           }
         },
         "rated": {
@@ -59,16 +59,16 @@
       }
     },
     "drivers": {
-      ".read": "auth != null && auth.token.email === 'saied@gmail.com'",
+      ".read": "auth != null && auth.token.email === 'a01201325774@gmail.com'",
       "$uid": {
-        ".read": "auth != null && ($uid === auth.uid || auth.token.email === 'saied@gmail.com')",
-        ".write": "auth != null && (auth.token.email === 'saied@gmail.com' || ($uid === auth.uid && ((!data.exists() && (!newData.child('isApproved').exists() || newData.child('isApproved').val() === false) && !newData.child('owedBalance').exists() && !newData.child('openingBalance').exists()) || (data.exists() && (!newData.child('isApproved').exists() || newData.child('isApproved').val() === data.child('isApproved').val()) && (!newData.child('owedBalance').exists() || newData.child('owedBalance').val() === data.child('owedBalance').val()) && (!newData.child('openingBalance').exists() || newData.child('openingBalance').val() === data.child('openingBalance').val())))))",
+        ".read": "auth != null && ($uid === auth.uid || auth.token.email === 'a01201325774@gmail.com')",
+        ".write": "auth != null && (auth.token.email === 'a01201325774@gmail.com' || ($uid === auth.uid && ((!data.exists() && (!newData.child('isApproved').exists() || newData.child('isApproved').val() === false) && !newData.child('owedBalance').exists() && !newData.child('openingBalance').exists()) || (data.exists() && (!newData.child('isApproved').exists() || newData.child('isApproved').val() === data.child('isApproved').val()) && (!newData.child('owedBalance').exists() || newData.child('owedBalance').val() === data.child('owedBalance').val()) && (!newData.child('openingBalance').exists() || newData.child('openingBalance').val() === data.child('openingBalance').val())))))",
         "isApproved": {
-          ".write": "auth != null && auth.token.email === 'saied@gmail.com'",
+          ".write": "auth != null && auth.token.email === 'a01201325774@gmail.com'",
           ".validate": "newData.isBoolean()"
         },
         "openingBalance": {
-          ".write": "auth != null && auth.token.email === 'saied@gmail.com'",
+          ".write": "auth != null && auth.token.email === 'a01201325774@gmail.com'",
           ".validate": "newData.isNumber()"
         },
         "owedBalance": {
@@ -77,11 +77,11 @@
         },
         "totalStars": {
           ".read": "auth != null",
-          ".write": "auth != null && (auth.token.email === 'saied@gmail.com' || (data.parent().child('pendingRating').child('by').val() === auth.uid && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + data.parent().child('pendingRating').child('stars').val() && data.parent().child('pendingRating').child('stars').val() >= 1 && data.parent().child('pendingRating').child('stars').val() <= 5))"
+          ".write": "auth != null && (auth.token.email === 'a01201325774@gmail.com' || (data.parent().child('pendingRating').child('by').val() === auth.uid && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + data.parent().child('pendingRating').child('stars').val() && data.parent().child('pendingRating').child('stars').val() >= 1 && data.parent().child('pendingRating').child('stars').val() <= 5))"
         },
         "ratingCount": {
           ".read": "auth != null",
-          ".write": "auth != null && (auth.token.email === 'saied@gmail.com' || (data.parent().child('pendingRating').child('by').val() === auth.uid && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1))"
+          ".write": "auth != null && (auth.token.email === 'a01201325774@gmail.com' || (data.parent().child('pendingRating').child('by').val() === auth.uid && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1))"
         },
         "name": {
           ".validate": "newData.isString() && newData.val().length <= 60"
@@ -97,20 +97,20 @@
         },
         "pendingRating": {
           ".read": "auth != null",
-          ".write": "auth != null && (auth.token.email === 'saied@gmail.com' || (!newData.exists() && data.child('by').val() === auth.uid) || (newData.child('by').val() === auth.uid && newData.child('stars').isNumber() && newData.child('stars').val() >= 1 && newData.child('stars').val() <= 5 && root.child('requests').child(newData.child('key').val()).child('riderUid').val() === auth.uid && root.child('requests').child(newData.child('key').val()).child('driverUid').val() === $uid && root.child('requests').child(newData.child('key').val()).child('status').val() === 'done' && root.child('requests').child(newData.child('key').val()).child('rated').val() !== true))",
+          ".write": "auth != null && (auth.token.email === 'a01201325774@gmail.com' || (!newData.exists() && data.child('by').val() === auth.uid) || (newData.child('by').val() === auth.uid && newData.child('stars').isNumber() && newData.child('stars').val() >= 1 && newData.child('stars').val() <= 5 && root.child('requests').child(newData.child('key').val()).child('riderUid').val() === auth.uid && root.child('requests').child(newData.child('key').val()).child('driverUid').val() === $uid && root.child('requests').child(newData.child('key').val()).child('status').val() === 'done' && root.child('requests').child(newData.child('key').val()).child('rated').val() !== true))",
           ".validate": "!newData.exists() || (newData.hasChildren(['by','key','stars']) && newData.child('by').isString() && newData.child('key').isString() && newData.child('stars').isNumber())"
         }
       }
     },
     "settlements": {
-      ".read": "auth != null && (auth.token.email === 'saied@gmail.com' || (query.orderByChild === 'driverUid' && query.equalTo === auth.uid))",
+      ".read": "auth != null && (auth.token.email === 'a01201325774@gmail.com' || (query.orderByChild === 'driverUid' && query.equalTo === auth.uid))",
       ".indexOn": [
         "driverUid",
         "status"
       ],
       "$sid": {
-        ".read": "auth != null && (data.child('driverUid').val() === auth.uid || auth.token.email === 'saied@gmail.com')",
-        ".write": "auth != null && (auth.token.email === 'saied@gmail.com' || (!data.exists() && newData.child('driverUid').val() === auth.uid && newData.child('status').val() === 'pending'))",
+        ".read": "auth != null && (data.child('driverUid').val() === auth.uid || auth.token.email === 'a01201325774@gmail.com')",
+        ".write": "auth != null && (auth.token.email === 'a01201325774@gmail.com' || (!data.exists() && newData.child('driverUid').val() === auth.uid && newData.child('status').val() === 'pending'))",
         ".validate": "newData.hasChildren(['driverUid','amount','status','createdAt']) && newData.child('amount').isNumber() && newData.child('amount').val() >= 1 && newData.child('amount').val() <= 100000 && newData.child('status').val().matches(/^(pending|approved|rejected)$/) && (!newData.child('upTo').exists() || (newData.child('upTo').isNumber() && newData.child('upTo').val() <= now))",
         "status": {
           ".validate": "newData.val().matches(/^(pending|approved|rejected)$/)"
@@ -124,8 +124,8 @@
       }
     },
     "archive": {
-      ".read": "auth != null && auth.token.email === 'saied@gmail.com'",
-      ".write": "auth != null && auth.token.email === 'saied@gmail.com'"
+      ".read": "auth != null && auth.token.email === 'a01201325774@gmail.com'",
+      ".write": "auth != null && auth.token.email === 'a01201325774@gmail.com'"
     }
   }
 }

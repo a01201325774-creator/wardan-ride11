@@ -134,7 +134,7 @@ export function refreshDriverRequests() {
   const online   = !!d && d.isOnline === true;                                  // ★ v34
   const visible  = (typeof document === 'undefined') || document.visibilityState !== 'hidden'; // ★ v34
   const open = S.activeTab === 'driver' && approved && online && visible;
-  const sig = open ? 'open' : 'closed';
+  const sig = open ? ('open:' + (user && user.uid)) : 'closed';   // ★ v36: تغيير السائق/الخروج يصفّر البوابة
   if (sig === _drvGateSig) return;      // ★ v35: مش بنعيد التنزيل عند كل تغيير في عقدة السواق
   _drvGateSig = sig;
   if (!open) { stopOpenRequests(); return; }

@@ -342,7 +342,7 @@ export function initPWA() {
 export function initServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' })
+    navigator.serviceWorker.register('./sw.js', { scope: './' })
       .then(reg => {
         reg.addEventListener('updatefound', () => {
           const newSW = reg.installing;

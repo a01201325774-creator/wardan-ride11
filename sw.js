@@ -9,47 +9,46 @@
 //  - طلبات Firebase وgstatic: مش بتتخزن (بيانات حيّة)
 // ══════════════════════════════════════════
 
-const VERSION    = 'v30.0.0';
+const VERSION    = 'v31.0.0';
 const SHELL      = `wardan-shell-${VERSION}`;
 const RUNTIME    = `wardan-runtime-${VERSION}`;
 const TILE_CACHE = 'wardan-tiles-v2';
-const OFFLINE_URL = '/offline.html';
+const OFFLINE_URL = 'offline.html';
 const TILE_MAX   = 80;
 
 const APP_SHELL = [
-  '/',
-  '/index.html',
-  '/offline.html',
-  '/manifest.json',
-  '/css/app.css',
-  '/css/components.css',
-  '/css/wallet.css',
-  '/js/app-main.js',
-  '/js/bindings.js',
-  '/js/ui-core.js',
-  '/js/state.js',
-  '/js/runtime.js',
-  '/js/utils.js',
-  '/js/firebase-config.js',
-  '/js/firebase-listeners.js',
-  '/js/trips.js',
-  '/js/finance.js',
-  '/js/money.js',
-  '/js/wallet.js',
-  '/js/map-service.js',
-  '/js/gps-tracker.js',
-  '/js/rider.js',
-  '/js/driver.js',
-  '/js/trip.js',
-  '/js/chat.js',
-  '/js/rating.js',
-  '/js/profile.js',
-  '/js/admin.js',
-  '/js/notifications.js',
-  '/js/auth.js',
-  '/icon-96.png',
-  '/icon-192.png',
-  '/icon-512.png'
+  'index.html',
+  'offline.html',
+  'manifest.json',
+  'css/app.css',
+  'css/components.css',
+  'css/wallet.css',
+  'js/app-main.js',
+  'js/bindings.js',
+  'js/ui-core.js',
+  'js/state.js',
+  'js/runtime.js',
+  'js/utils.js',
+  'js/firebase-config.js',
+  'js/firebase-listeners.js',
+  'js/trips.js',
+  'js/finance.js',
+  'js/money.js',
+  'js/wallet.js',
+  'js/map-service.js',
+  'js/gps-tracker.js',
+  'js/rider.js',
+  'js/driver.js',
+  'js/trip.js',
+  'js/chat.js',
+  'js/rating.js',
+  'js/profile.js',
+  'js/admin.js',
+  'js/notifications.js',
+  'js/auth.js',
+  'icon-96.png',
+  'icon-192.png',
+  'icon-512.png'
 ];
 
 self.addEventListener('install', event => {
@@ -151,6 +150,6 @@ self.addEventListener('notificationclick', event => {
     for (const client of list) {
       if ('focus' in client) return client.focus();
     }
-    if (self.clients.openWindow) return self.clients.openWindow('/');
+    if (self.clients.openWindow) return self.clients.openWindow('./');
   })());
 });

@@ -108,6 +108,24 @@ export function _startRiderGpsWatch(centerMap = false) {
   );
 }
 window._startRiderGpsWatch = _startRiderGpsWatch;
+window.startRiderGpsWatch  = _startRiderGpsWatch;   // ★ v33: الاسم اللي الكود بينده بيه
+
+// ══════════════════════════════════════════
+// ★ v33: إيقاف بث GPS (لازم يتوقف بعد انتهاء/إلغاء الرحلة)
+// ══════════════════════════════════════════
+export function stopDriverGpsWatch() {
+  if (R.driverWatchId === null || R.driverWatchId === undefined) return;
+  try { navigator.geolocation.clearWatch(R.driverWatchId); } catch (_) {}
+  R.driverWatchId = null;
+}
+window.stopDriverGpsWatch = stopDriverGpsWatch;
+
+export function stopRiderGpsWatch() {
+  if (R.riderWatchId === null || R.riderWatchId === undefined) return;
+  try { navigator.geolocation.clearWatch(R.riderWatchId); } catch (_) {}
+  R.riderWatchId = null;
+}
+window.stopRiderGpsWatch = stopRiderGpsWatch;
 
 // ══════════════════════════════════════════
 // ★ v17.1: PROXIMITY SORTING — ترتيب حسب المسافة

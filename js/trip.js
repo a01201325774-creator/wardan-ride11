@@ -9,7 +9,7 @@
 import { S, vNames, showToast, clearRiderSession, clearDriverSession } from './state.js';
 import { esc, num, money, ST } from './utils.js';
 import { haversine, initActiveTripMap, initManualModeMap, smoothMoveMarker, driverIcon } from './map-service.js';
-import { watchRequest, completeTrip } from './trips.js';
+import { watchRequest, completeTrip, startTrip } from './trips.js';
 import { R } from './runtime.js';
 
 // صور آمنة فقط
@@ -242,6 +242,31 @@ export async function atpRiderDoneAction() {
   if (typeof window.renderMyTrips === 'function') window.renderMyTrips();
 }
 window.atpRiderDoneAction = atpRiderDoneAction;
+
+// ══════════════════════════════════════════
+// بدء الرحلة وإنهاؤها من أوفرلاي الرحلة النشطة
+// ★ v31: الزرارين دول كانوا في HTML من غير أي معالج
+// ══════════════════════════════════════════
+export async function atpStartAction() {
+  const key = S.activeReqFbKey || S.activeFbKey;
+  if (!key) { showToast('⚠️ لا توجد رحلة نشطة'); return; }
+  const uid = (S.currentUser && !S.currentUser.isAnonymous) ? S.currentUser.uid : null;
+  const ok = await startTrip(key, uid);
+  if (ok) {
+    showToast('🚀 بدأت الرحلة');
+    if (typeof window.startDriverGpsWatch === 'function') window.startDriverGpsWatch();
+  } else {
+    showToast('ℹ️ مش ممكن بدء الرحلة دلوقتي');
+  }
+}
+window.atpStartAction = atpStartAction;
+
+export function atpDoneAction() {
+  const mode = localStorage.getItem('wrdnAppMode') || 'rider';
+  if (mode === 'driver' && typeof window.doneReq === 'function') return window.doneReq(S.activeReqId);
+  if (typeof window.atpRiderDoneAction === 'function') return window.atpRiderDoneAction();
+}
+window.atpDoneAction = atpDoneAction;
 
 // ══════════════════════════════════════════
 // تنبيهات الإلغاء

@@ -16,16 +16,16 @@
           ".validate": "newData.isString() && (newData.val() === data.val() || newData.val() === auth.uid || auth.token.email === 'saied@gmail.com')"
         },
         "driverUid": {
-          ".validate": "newData.val() === data.val() || auth.token.email === 'saied@gmail.com' || ((!data.parent().exists() || data.parent().child('status').val() === 'pending' || data.parent().child('status').val() === 'bidding') && (newData.val() === auth.uid || newData.parent().child('riderUid').val() === auth.uid))"
+          ".validate": "newData.val() === data.val() || auth.token.email === 'saied@gmail.com' || (newData.val() === auth.uid && data.parent().child('riderUid').val() !== auth.uid && (!data.parent().exists() || data.parent().child('status').val() === 'pending' || data.parent().child('status').val() === 'bidding'))"
         },
         "status": {
-          ".validate": "newData.isString() && newData.val().matches(/^(pending|bidding|accepted|inprogress|done|rejected|cancelled_by_driver|cancelled_by_rider|cancelled_by_system)$/)"
+          ".validate": "newData.isString() && newData.val().matches(/^(pending|bidding|accepted|inprogress|done|rejected|cancelled_by_driver|cancelled_by_rider|cancelled_by_system)$/) && (auth.token.email === 'saied@gmail.com' || newData.val() === data.val() || (!data.exists() && newData.val() === 'pending') || (newData.val() === 'accepted' && (data.val() === 'pending' || data.val() === 'bidding')) || (newData.val() === 'inprogress' && data.val() === 'accepted') || (newData.val() === 'done' && (data.val() === 'accepted' || data.val() === 'inprogress')) || (newData.val().matches(/^(rejected|cancelled_by_driver|cancelled_by_rider|cancelled_by_system)$/) && (data.val() === 'pending' || data.val() === 'bidding' || data.val() === 'accepted' || data.val() === 'inprogress')))"
         },
         "price": {
           ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000 && (newData.val() === data.val() || auth.token.email === 'saied@gmail.com' || (newData.parent().child('riderUid').val() === auth.uid && (!data.parent().exists() || data.parent().child('status').val() === 'pending' || data.parent().child('status').val() === 'bidding')))"
         },
         "acceptedPrice": {
-          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000 && (newData.val() === data.val() || auth.token.email === 'saied@gmail.com' || newData.parent().child('driverUid').val() === auth.uid || (newData.parent().child('riderUid').val() === auth.uid && (!data.parent().exists() || data.parent().child('status').val() === 'pending' || data.parent().child('status').val() === 'bidding')))"
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000 && (newData.val() === data.val() || auth.token.email === 'saied@gmail.com' || (newData.parent().child('driverUid').val() === auth.uid && (data.parent().child('status').val() === 'pending' || data.parent().child('status').val() === 'bidding' || (!data.exists() && (newData.val() === data.parent().child('price').val() || newData.val() === data.parent().child('driverOffer').val())))))"
         },
         "name": {
           ".validate": "newData.isString() && newData.val().length <= 60"

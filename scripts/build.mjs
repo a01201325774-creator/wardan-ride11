@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
 
-const SITE = ['index.html', 'manifest.json', 'sw.js', 'css', 'js', 'icons'];
+const SITE = ['index.html', 'offline.html', 'manifest.json', 'sw.js', 'css', 'js', 'icon-96.png', 'icon-192.png', 'icon-512.png'];
 
 function hashDir(path, hash) {
   for (const name of readdirSync(path).sort()) {
@@ -38,7 +38,7 @@ for (const item of SITE) {
 }
 
 const swPath = join(DIST, 'sw.js');
-const sw = readFileSync(swPath, 'utf8').replace(/const CACHE = ['"][^'"]*['"];/, `const CACHE = '${version}';`);
+const sw = readFileSync(swPath, 'utf8').replace(/const VERSION\s*=\s*'[^']*';/, `const VERSION = '${version}';`);
 writeFileSync(swPath, sw);
 
 console.log('✔ dist/ جاهز — إصدار الكاش:', version);

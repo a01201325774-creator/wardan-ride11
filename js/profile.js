@@ -3,7 +3,7 @@
    الملف الشخصي للسائق، الحالة، شريحة المستخدم
    ══════════════════════════════════════════════ */
 
-import { db, ref, update, PATHS as _unused } from './firebase-config.js';
+import { db, ref, update } from './firebase-config.js';
 import { S, PATHS, showToast } from './state.js';
 import { esc, num } from './utils.js';
 

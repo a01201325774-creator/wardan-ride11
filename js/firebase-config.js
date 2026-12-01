@@ -45,7 +45,7 @@ export const FCM_VAPID_KEY = "BBgUDD6Ups1WQ18WD2lw3Dju-ECuMyWA4bu1eI5g-1QW2sY9pR
 export const ADMIN_EMAIL = "a01201325774@gmail.com";
 
 // ★ v37.2: رقم النسخة الحقيقي — يظهر في الواجهة وفي سطر الإقلاع
-export const APP_VERSION = "v37.2";
+export const APP_VERSION = "v37.3";
 
 // ══════════════════════════════════════════
 // FIREBASE INIT

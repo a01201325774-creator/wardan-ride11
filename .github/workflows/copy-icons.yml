@@ -1,0 +1,27 @@
+name: copy-icons
+on:
+  push:
+    paths:
+      - '.github/workflows/copy-icons.yml'
+permissions:
+  contents: write
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fixes/security-review
+      - name: copy icons to repo root
+        run: |
+          for n in 96 192 512; do
+            f=$(find . -maxdepth 2 -name "icon-$n.png" | head -1)
+            echo "found $f for $n"
+            cp "$f" "icon-$n.png"
+          done
+          git config user.name "wardan-deploy"
+          git config user.email "actions@users.noreply.github.com"
+          git add icon-96.png icon-192.png icon-512.png
+          git rm -q .github/workflows/copy-icons.yml
+          git commit -m "أيقونات التطبيق في جذر المشروع"
+          git push

@@ -1,0 +1,80 @@
+/* ══════════════════════════════════════════════
+   wallet.css — وردان رايد v30
+   محفظة السائق، التسويات، وتفصيل الأرباح
+   (كانت مطلوبة في index.html والملف مش موجود)
+   ══════════════════════════════════════════════ */
+
+/* ─────────── كارت المحفظة ─────────── */
+.wallet-card {
+  background: #fff;
+  border: 1.5px solid var(--border, #e3ece7);
+  border-radius: 18px;
+  padding: 14px;
+  margin-top: 10px;
+}
+.wallet-card.wallet-blocked { border-color: #e6b0aa; background: #fff8f7; }
+.wallet-header {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+}
+.wallet-title { font-size: 14px; font-weight: 900; color: var(--text, #1a2e25); }
+.wallet-badge-blocked {
+  margin-right: auto; font-size: 11px; font-weight: 800;
+  background: #fdecea; color: #c0392b; border-radius: 10px; padding: 3px 8px;
+}
+.wallet-balance-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wallet-balance-label { font-size: 12.5px; color: var(--muted, #6b8278); font-weight: 700; }
+.wallet-balance-val { font-size: 20px; font-weight: 900; }
+.wallet-zero { color: var(--green, #1D9E75); }
+.wallet-owed { color: #c0392b; }
+.wallet-block-notice {
+  margin-top: 10px; font-size: 12.5px; line-height: 1.7;
+  background: #fdecea; color: #922b21; border-radius: 12px; padding: 10px 12px;
+  display: flex; gap: 8px; align-items: flex-start;
+}
+.wallet-pending-notice {
+  margin-top: 10px; font-size: 12.5px;
+  background: #fff8e6; color: #8a6d1f; border-radius: 12px; padding: 10px 12px;
+}
+.wallet-settle-btn { width: 100%; margin-top: 12px; }
+
+/* ─────────── تفصيل الأرباح في كارت الطلب ─────────── */
+.profit-breakdown {
+  background: #f7faf8;
+  border: 1px dashed var(--border, #e3ece7);
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin: 8px 0;
+}
+.profit-row {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 12.5px; padding: 2px 0;
+}
+.profit-label { color: var(--muted, #6b8278); font-weight: 700; display: flex; gap: 6px; align-items: center; }
+.profit-val { font-weight: 800; color: var(--text, #1a2e25); }
+.profit-zero { color: var(--green, #1D9E75); }
+.profit-fee { color: #c0392b; }
+.profit-free-badge {
+  background: var(--glight, #E8FBF3); color: var(--gdark, #0d6e4a);
+  font-size: 11px; font-weight: 800; border-radius: 8px; padding: 2px 8px;
+}
+.profit-divider { height: 1px; background: var(--border, #e3ece7); margin: 6px 0; }
+.profit-net-row .profit-label { color: var(--gdark, #0d6e4a); font-weight: 800; }
+.profit-net-val { font-size: 15px; font-weight: 900; color: var(--gdark, #0d6e4a); }
+
+/* ─────────── التسويات (لوحة الأدمن) ─────────── */
+.settle-card {
+  background: #fff; border: 1px solid var(--border, #e3ece7);
+  border-radius: 16px; padding: 12px; margin-bottom: 10px;
+}
+.settle-card-top { display: flex; justify-content: space-between; gap: 10px; }
+.settle-driver-info { min-width: 0; }
+.settle-driver-name { font-size: 13px; font-weight: 800; color: var(--text, #1a2e25); }
+.settle-driver-phone, .settle-date { font-size: 11.5px; color: var(--muted, #6b8278); margin-top: 2px; }
+.settle-amount { font-size: 16px; font-weight: 900; color: var(--gdark, #0d6e4a); }
+.settle-badge {
+  font-size: 11px; font-weight: 800; border-radius: 10px; padding: 3px 8px;
+}
+.settle-pending  { background: #fff8e6; color: #8a6d1f; }
+.settle-approved { background: var(--glight, #E8FBF3); color: var(--gdark, #0d6e4a); }
+.settle-rejected { background: #fdecea; color: #c0392b; }
+.settle-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }

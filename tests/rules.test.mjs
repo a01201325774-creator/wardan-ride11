@@ -39,7 +39,7 @@ test('الرصيد owedBalance مستحيل يتكتب من العميل', () =>
 
 test('الموافقة isApproved للمشرف بس', () => {
   const w = rules.drivers.$uid.isApproved['.write'];
-  assert.ok(w.includes('saied@gmail.com'));
+  assert.ok(w.includes('a01201325774@gmail.com'));
   assert.ok(!w.includes('auth.uid'), 'السائق يقدر يوافق على نفسه');
 });
 

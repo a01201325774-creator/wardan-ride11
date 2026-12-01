@@ -126,13 +126,18 @@ window.switchMain = switchMain;
 // ★ v33: مستمع الطلبات المتاحة للسواق المعتمد بس، وبيتعاد تشغيله لما
 // الجلسة/الموافقة تتحدد — مش مرة واحدة وقت التبديل للوضع
 // ══════════════════════════════════════════
+let _drvGateSig = null;
 export function refreshDriverRequests() {
   const user = S.currentUser;
   const d = S.currentDriverData;
   const approved = !!user && !user.isAnonymous && !!d && d.isApproved === true;
   const online   = !!d && d.isOnline === true;                                  // ★ v34
   const visible  = (typeof document === 'undefined') || document.visibilityState !== 'hidden'; // ★ v34
-  if (S.activeTab !== 'driver' || !approved || !online || !visible) { stopOpenRequests(); return; }
+  const open = S.activeTab === 'driver' && approved && online && visible;
+  const sig = open ? 'open' : 'closed';
+  if (sig === _drvGateSig) return;      // ★ v35: مش بنعيد التنزيل عند كل تغيير في عقدة السواق
+  _drvGateSig = sig;
+  if (!open) { stopOpenRequests(); return; }
   startOpenRequestsListener();
 }
 window.refreshDriverRequests = refreshDriverRequests;

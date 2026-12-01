@@ -3,7 +3,7 @@
    نقطة الدخول الوحيدة — تربط الوحدات وتبدأ التطبيق
    ══════════════════════════════════════════════ */
 
-import { auth, setPersistence, browserLocalPersistence, ensureRiderAuth, trackEvent } from './firebase-config.js';
+import { auth, setPersistence, browserLocalPersistence, ensureRiderAuth, trackEvent, APP_VERSION } from './firebase-config.js';
 import { S } from './state.js';
 import { initMap, loadSettings, calcDistPrice } from './map-service.js';
 import { registerOnChangeCallback } from './firebase-listeners.js';
@@ -87,5 +87,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   updateDriverGateState();
 
   trackEvent('app_open', { mode: savedMode });
-  console.log('✅ وردان رايد v37.1 — جاهز');
+  const _vb = document.getElementById('appVersionBadge');
+  if (_vb) _vb.textContent = 'إصدار ' + APP_VERSION;
+  console.log('✅ وردان رايد ' + APP_VERSION + ' — جاهز');
 });

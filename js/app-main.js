@@ -6,7 +6,7 @@
 import { auth, setPersistence, browserLocalPersistence, ensureRiderAuth, trackEvent } from './firebase-config.js';
 import { S } from './state.js';
 import { initMap, loadSettings, calcDistPrice } from './map-service.js';
-import { registerOnChangeCallback, startOpenRequestsListener } from './firebase-listeners.js';
+import { registerOnChangeCallback } from './firebase-listeners.js';
 import {
   initNetworkStatus, initFbStatus, initAuthState, initPWA, initServiceWorker,
   loadRemoteConfig, applyAppMode, updateDriverGateState
@@ -74,9 +74,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initMap();
   calcDistPrice();
 
-  // 6. مستمع الطلبات المتاحة
-  startOpenRequestsListener();
-
+  // 6. مستمع الطلبات المتاحة — بيبدأ من applyAppMode في وضع السواق بس
   // 7. الوضع المحفوظ
   const savedMode = localStorage.getItem('wrdnAppMode') || 'rider';
   applyAppMode(savedMode);

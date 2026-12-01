@@ -9,7 +9,7 @@
 //  - طلبات Firebase وgstatic: مش بتتخزن (بيانات حيّة)
 // ══════════════════════════════════════════
 
-const VERSION    = 'v37.1.0';
+const VERSION    = 'v37.2.0';
 const SHELL      = `wardan-shell-${VERSION}`;
 const RUNTIME    = `wardan-runtime-${VERSION}`;
 const TILE_CACHE = 'wardan-tiles-v2';

@@ -41,6 +41,7 @@ const POLL_MS = 20000;
 
 export function startOpenRequestsListener() {
   stopOpenRequests();
+  _gen += 1;                       // ★ v35: جيل جديد للمستمع
 
   const onErr = status => err => {
     console.warn('requests listener', status, err && err.code);
@@ -64,10 +65,13 @@ export function startOpenRequestsListener() {
 }
 
 export function stopOpenRequests() {
+  _gen += 1;                       // ★ v35: أي إيقاف يبطل أي استطلاع قيد التنفيذ
   stopOpenRequestsPolling();
   _unsubs.forEach(fn => { try { fn(); } catch (e) {} });
   _unsubs = [];
   _reqMap.clear();
+  S.requests = [];                 // ★ v35: ما نسيبهاش قائمة قديمة على الشاشة
+  _onRequestsChange();
 }
 
 // ══════════════════════════════════════════
@@ -75,6 +79,7 @@ export function stopOpenRequests() {
 // (رفض صلاحية أو حد اتصالات) — ويرجع للمستمع اللحظي لما ينجح
 // ══════════════════════════════════════════
 let _pollTimer = null;
+let _gen = 0;            // ★ v35: عدّاد جيل — استطلاع قديم ما يعيدش تشغيل مستمع بعد إغلاق البوابة
 
 function _fetchOpenOnce() {
   const q = status => get(query(
@@ -94,13 +99,14 @@ function _fetchOpenOnce() {
 
 export function startOpenRequestsPolling() {
   if (_pollTimer) return;
+  const myGen = _gen;
   _fetchOpenOnce();
   _pollTimer = setInterval(async () => {
     const ok = await _fetchOpenOnce();
-    if (ok) {
-      stopOpenRequestsPolling();
-      startOpenRequestsListener();     // ★ رجع المستمع اللحظي
-    }
+    if (!ok) return;
+    if (myGen !== _gen) return;      // ★ v35: البوابة اتقفلت أثناء الاستطلاع — ما نعملش revive
+    stopOpenRequestsPolling();
+    startOpenRequestsListener();     // رجع المستمع اللحظي
   }, POLL_MS);
 }
 

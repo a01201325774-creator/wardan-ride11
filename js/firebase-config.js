@@ -42,7 +42,7 @@ export const FCM_VAPID_KEY = "BBgUDD6Ups1WQ18WD2lw3Dju-ECuMyWA4bu1eI5g-1QW2sY9pR
 
 // ★ v30: الأدمن بيتحدد بالإيميل في الكلاينت للعرض فقط.
 // الحماية الحقيقية: قاعدة في database.rules.json على auth.token.email
-export const ADMIN_EMAIL = "saied@gmail.com";
+export const ADMIN_EMAIL = "a01201325774@gmail.com";
 
 // ══════════════════════════════════════════
 // FIREBASE INIT

@@ -125,7 +125,7 @@ function _requestCard(r, idx, myUid) {
             <div class="compact-time">${esc(r.time || '')}${offerCount ? ` • ${offerCount} عرض` : ''}</div>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
-            <button class="btn-sm btn-accept" data-act="accept" data-key="${key}">قبول</button>
+            <button class="btn-sm btn-accept" data-act="accept" data-key="${key}" data-id="${rid}">قبول</button>
             <button class="btn-sm btn-reject" data-act="dismiss" data-key="${key}" data-id="${rid}">رفض</button>
           </div>
         </div>
@@ -180,7 +180,7 @@ function _bindDriverList(list) {
       const act = btn.getAttribute('data-act');
       const key = btn.getAttribute('data-key');
       const id  = btn.getAttribute('data-id');
-      if (act === 'accept')  await acceptReq(id);
+      if (act === 'accept')  await acceptReq(id || key);
       if (act === 'dismiss') _dismiss(id);
       if (act === 'bid')     await sendBid(id);
     });
@@ -204,8 +204,12 @@ export async function acceptReq(id) {
     return;
   }
 
-  const req = S.requests.find(r => String(r.id) === String(id));
-  if (!req || !req._fbKey) return;
+  // ★ v32: نقبل المعرّف أو مفتاح Firebase — الزرار كان بيبعت مفتاح بس
+  let req = S.requests.find(r => String(r.id) === String(id));
+  if (!req && typeof id === 'string' && id.startsWith('-')) {
+    req = S.requests.find(r => r._fbKey === id) || { _fbKey: id, id };
+  }
+  if (!req || !req._fbKey) { showToast('⚠️ الطلب مش موجود — حدّث القائمة'); return; }
 
   // ★ فحص المديونية من بيانات محسوبة مش من رقم مكتوب
   try {

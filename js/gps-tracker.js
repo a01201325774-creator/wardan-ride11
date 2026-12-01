@@ -63,6 +63,7 @@ export function _startDriverGpsWatch() {
   );
 }
 window._startDriverGpsWatch = _startDriverGpsWatch;
+window.startDriverGpsWatch  = _startDriverGpsWatch;   // ★ v31: الاسم اللي الكود بينده بيه
 
 // ══════════════════════════════════════════
 // ★ v27: بدء GPS watch للراكب

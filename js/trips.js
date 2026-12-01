@@ -174,6 +174,11 @@ export async function completeTrip(key, byRole) {
     return current;
   });
   if (res.committed && res.snapshot) finalVal = res.snapshot.val();
+  // ★ v33: أوقف بث GPS بعد انتهاء الرحلة (كان بيفضل يكتب driverLoc على رحلة منتهية)
+  if (res.committed) {
+    if (typeof window.stopDriverGpsWatch === 'function') window.stopDriverGpsWatch();
+    if (typeof window.stopRiderGpsWatch  === 'function') window.stopRiderGpsWatch();
+  }
   return { ok: !!res.committed, value: finalVal };
 }
 
@@ -190,6 +195,10 @@ export async function cancelTrip(key, role) {
     current.cancelledAt = Date.now();
     return current;
   });
+  if (res.committed) {
+    if (typeof window.stopDriverGpsWatch === 'function') window.stopDriverGpsWatch();
+    if (typeof window.stopRiderGpsWatch  === 'function') window.stopRiderGpsWatch();
+  }
   return !!res.committed;
 }
 
@@ -226,12 +235,21 @@ export async function rateTrip(key, driverUid, stars) {
   });
   if (!marked.committed) return false;
 
-  await runTransaction(ref(db, `${PATHS.drivers}/${driverUid}`), current => {
-    if (!current) return current;
-    current.totalStars  = num(current.totalStars)  + n;
-    current.ratingCount = num(current.ratingCount) + 1;
-    return current;
-  });
+  // ★ v33: قراءة وكتابة على مسارين فرعيين مسموح بقراءتهما (totalStars/ratingCount).
+  // الـtransaction على عقدة السواق كاملة كانت بترفض لأن drivers/$uid .read للسواق نفسه أو الأدمن بس.
+  try {
+    const [starsSnap, countSnap] = await Promise.all([
+      get(ref(db, `${PATHS.drivers}/${driverUid}/totalStars`)),
+      get(ref(db, `${PATHS.drivers}/${driverUid}/ratingCount`))
+    ]);
+    await update(ref(db, `${PATHS.drivers}/${driverUid}`), {
+      totalStars:  num(starsSnap.val()) + n,
+      ratingCount: num(countSnap.val()) + 1
+    });
+  } catch (e) {
+    console.warn('rateTrip counters', e && e.code);
+    return false;
+  }
   return true;
 }
 

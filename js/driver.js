@@ -70,7 +70,12 @@ export function renderDriver() {
   const banner = _activeTripBanner(myUid);
 
   if (!visible.length) {
-    list.innerHTML = banner + '<div class="empty"><i class="ti ti-clock"></i>مفيش طلبات متاحة دلوقتي</div>';
+    // ★ v36: لو السواق غير متاح نوضح السبب (السواق الجديد بيبدأ غير متاح)
+    const offline = !(S.currentDriverData && S.currentDriverData.isOnline);
+    const msg = offline
+      ? '<i class="ti ti-cloud-off"></i>أنت غير متاح للطلبات — اضغط «متاح الآن» في ملفك عشان توصلك الطلبات'
+      : '<i class="ti ti-clock"></i>مفيش طلبات متاحة دلوقتي';
+    list.innerHTML = banner + '<div class="empty">' + msg + '</div>';
     _bindDriverList(list);
     return;
   }

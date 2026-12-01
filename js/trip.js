@@ -122,6 +122,11 @@ export function openActiveTripOverlay(req, role) {
     }
   }, 250);
 
+  // ★ v37.3: اشتراك رسائل الشات فور فتح شاشة الرحلة (راكب أو سائق)
+  S.chatRole = role === 'driver' ? 'driver' : 'rider';
+  const _chatKey = req._fbKey || S.activeReqFbKey;
+  if (_chatKey && typeof window.subscribeChat === 'function') window.subscribeChat(_chatKey);
+
   if (typeof window.showChatFab === 'function') window.showChatFab();
   if (req._fbKey) _subscribeToLiveLocations(req._fbKey, role);
 }

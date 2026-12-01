@@ -90,14 +90,9 @@ window.closeProfileModal = closeProfileModal;
 export function previewAvatar(e) {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
-  S.avatarFileData = file;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    const prev = document.getElementById('editAvatarPreview');
-    if (!prev) return;
-    prev.outerHTML = `<img id="editAvatarPreview" src="${ev.target.result}" class="avatar-preview" alt=""/>`;
-  };
-  reader.readAsDataURL(file);
+  // ★ v33: رفع الصورة base64 ممنوع (photoURL <= 400 حرف في القواعد) — الصورة بتظهر بالأحرف الأولى
+  S.avatarFileData = null;
+  showToast('ℹ️ رفع الصورة غير متاح حالياً — هيظهر اسمك بحروفك الأولى');
 }
 window.previewAvatar = previewAvatar;
 
@@ -111,13 +106,9 @@ export async function saveProfile() {
   const saveBtn = document.querySelector('#profileModal .btn-green');
   if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '⏳ جاري الحفظ...'; }
 
-  let photoURL = (S.currentDriverData && S.currentDriverData.photoURL) || '';
-  if (S.avatarFileData) {
-    try {
-      photoURL = await _compressImageToBase64(S.avatarFileData, 200, 0.7);
-      S.avatarFileData = null;
-    } catch (e) { showToast('⚠️ لم تُحفظ الصورة — سيُحفظ الاسم والهاتف فقط'); }
-  }
+  // ★ v33: مفيش رفع base64 — بنحفظ الاسم والهاتف بس (والصورة لو كانت رابط https موجود أصلاً)
+  const existingPhoto = String((S.currentDriverData && S.currentDriverData.photoURL) || '');
+  const photoURL = /^https:\/\//i.test(existingPhoto) ? existingPhoto : '';
 
   try {
     await update(ref(db, PATHS.drivers + '/' + S.currentUser.uid), {

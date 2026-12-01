@@ -32,6 +32,7 @@ import {
   rejectOffers,
   cancelTrip,
   expireMyRequest,
+  isRequestOpen,
   fetchMyTrips
 } from './trips.js';
 
@@ -208,7 +209,7 @@ function _scheduleExpiry(key) {
   if (_expireTimer) clearTimeout(_expireTimer);
   if (!key) return;
   _expireTimer = setTimeout(async () => {
-    const stillOpen = S.requests.some(r => r._fbKey === key && [ST.PENDING, ST.BIDDING].includes(r.status));
+    const stillOpen = await isRequestOpen(key);   // ★ v35: قراءة مباشرة بدل S.requests
     if (!stillOpen) return;
     const expired = await expireMyRequest(key);
     if (expired) showToast('⏰ انتهى وقت انتظار السائق — تم إلغاء الطلب');

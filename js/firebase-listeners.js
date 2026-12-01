@@ -70,8 +70,7 @@ export function stopOpenRequests() {
   _unsubs.forEach(fn => { try { fn(); } catch (e) {} });
   _unsubs = [];
   _reqMap.clear();
-  S.requests = [];                 // ★ v35: ما نسيبهاش قائمة قديمة على الشاشة
-  _onRequestsChange();
+  S.requests = [];                 // ★ v36: تصفير بدون إطلاق callback (ما يعيدش عدّاد إشعار طلبات شافها)
 }
 
 // ══════════════════════════════════════════
@@ -82,11 +81,13 @@ let _pollTimer = null;
 let _gen = 0;            // ★ v35: عدّاد جيل — استطلاع قديم ما يعيدش تشغيل مستمع بعد إغلاق البوابة
 
 function _fetchOpenOnce() {
+  const myGen = _gen;
   const q = status => get(query(
     ref(db, PATHS.requests), orderByChild('status'), equalTo(status), limitToLast(OPEN_LIMIT)
   ));
   return Promise.all([q(ST.PENDING), q(ST.BIDDING)])
     .then(snaps => {
+      if (myGen !== _gen) return false;   // ★ v36: استطلاع انتهى بعد الإيقاف — ما يملاش قائمة قديمة
       _reqMap.clear();
       snaps.forEach(snap => {
         if (snap.val()) Object.entries(snap.val()).forEach(([k, v]) => _reqMap.set(k, { ...v, _fbKey: k }));

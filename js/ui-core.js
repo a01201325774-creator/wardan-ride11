@@ -122,6 +122,20 @@ export function switchMain(tab) {
 }
 window.switchMain = switchMain;
 
+// ══════════════════════════════════════════
+// ★ v33: مستمع الطلبات المتاحة للسواق المعتمد بس، وبيتعاد تشغيله لما
+// الجلسة/الموافقة تتحدد — مش مرة واحدة وقت التبديل للوضع
+// ══════════════════════════════════════════
+export function refreshDriverRequests() {
+  if (S.activeTab !== 'driver') { stopOpenRequests(); return; }
+  const user = S.currentUser;
+  if (!user || user.isAnonymous) { stopOpenRequests(); return; }
+  const d = S.currentDriverData;
+  if (!d || d.isApproved !== true) { stopOpenRequests(); return; }
+  startOpenRequestsListener();
+}
+window.refreshDriverRequests = refreshDriverRequests;
+
 export function applyAppMode(tab) {
   S.activeTab = tab;
   document.getElementById('rider').classList.toggle('active',  tab === 'rider');
@@ -143,7 +157,8 @@ export function applyAppMode(tab) {
     }
     if (typeof window.startDriverProximityWatch === 'function') window.startDriverProximityWatch();
     // ★ v32: مستمع الطلبات المتاحة للسواق بس — الراكب مالوش حق قراءتها
-    startOpenRequestsListener();
+    // ★ v33: بيتشغّل لما الجلسة تكون مسجّلة والسواق متوافق عليه، وبيتعاد عند تغيّر الحالة
+    refreshDriverRequests();
     _togglePriceSettingsForDriver(true);
     updateDriverGateState();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -274,6 +289,7 @@ export function initAuthState() {
       if (driverContent) driverContent.style.display = 'none';
       if (driverGate)    driverGate.style.display    = 'flex';
       updateDriverGateState();
+      if (typeof window.refreshDriverRequests === 'function') window.refreshDriverRequests();   // ★ v33
       return;
     }
 
@@ -285,6 +301,7 @@ export function initAuthState() {
       if (authHeader) authHeader.style.display = 'flex';   // يقدر يسجّل كسائق في أي وقت
       if (adminBtn)   adminBtn.style.display = 'none';
       updateDriverGateState();
+      if (typeof window.refreshDriverRequests === 'function') window.refreshDriverRequests();   // ★ v33
       return;
     }
 
@@ -300,6 +317,7 @@ export function initAuthState() {
       if (typeof window.renderProfileCard === 'function') window.renderProfileCard();
       const driverTab = document.getElementById('driver');
       if (driverTab && driverTab.classList.contains('active')) updateDriverGateState();
+      if (typeof window.refreshDriverRequests === 'function') window.refreshDriverRequests();   // ★ v33
       checkFCMBanner();
     }, err => console.warn('driver data listener', err && err.code));
 

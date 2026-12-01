@@ -12,6 +12,7 @@ import {
   saveRiderSession,
   clearRiderSession,
   loadRiderSession,
+  PATHS,
   HAVERSINE_ROAD_FACTOR
 } from './state.js';
 import {
@@ -23,7 +24,7 @@ import {
   isOpen
 } from './utils.js';
 import { haversine } from './map-service.js';
-import { trackEvent } from './firebase-config.js';
+import { db, ref, get, trackEvent } from './firebase-config.js';
 import {
   createRequest,
   subscribeOffers,
@@ -247,12 +248,22 @@ function _teardownRider() {
 // ══════════════════════════════════════════
 // استعادة جلسة الراكب بعد الريفرش
 // ══════════════════════════════════════════
-export function resumeRiderSession() {
+export async function resumeRiderSession() {
   if (S.activeReqId) return;
   const session = loadRiderSession();
   if (!session || !session.activeFbKey) return;
 
-  const req = S.requests.find(r => r._fbKey === session.activeFbKey);
+  // ★ v31: بعد الريفريش قائمة S.requests بتكون لسه فاضية،
+  // فبنجيب الطلب من السيرفر بدل ما نمسح الجلسة على طول.
+  let req = S.requests.find(r => r._fbKey === session.activeFbKey) || null;
+  if (!req) {
+    try {
+      const snap = await get(ref(db, `${PATHS.requests}/${session.activeFbKey}`));
+      if (snap.exists()) req = { ...snap.val(), _fbKey: session.activeFbKey };
+    } catch (e) {
+      return;                       // مش قادرين نتأكد — نحتفظ بالجلسة
+    }
+  }
   if (req && isOpen(req.status)) {
     S.activeReqId = req.id;
     S.activeFbKey = req._fbKey;

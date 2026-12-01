@@ -13,7 +13,7 @@ import { S, PATHS, showToast } from './state.js';
 import { loadCommissionConfig } from './finance.js';
 import { setMaxDebtLimit } from './wallet.js';
 import { checkFCMBanner } from './notifications.js';
-import { initDriversListener } from './firebase-listeners.js';
+import { initDriversListener, startOpenRequestsListener, stopOpenRequests } from './firebase-listeners.js';
 import { R } from './runtime.js';
 
 // ══════════════════════════════════════════
@@ -142,6 +142,8 @@ export function applyAppMode(tab) {
       if (typeof window.updateDriverStats === 'function') window.updateDriverStats();
     }
     if (typeof window.startDriverProximityWatch === 'function') window.startDriverProximityWatch();
+    // ★ v32: مستمع الطلبات المتاحة للسواق بس — الراكب مالوش حق قراءتها
+    startOpenRequestsListener();
     _togglePriceSettingsForDriver(true);
     updateDriverGateState();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -151,6 +153,7 @@ export function applyAppMode(tab) {
     if (sub)   sub.textContent   = 'اضغط للتبديل لوضع السائق';
     if (bar)   bar.style.background = '#fff';
     _togglePriceSettingsForDriver(false);
+    stopOpenRequests();
     setTimeout(() => { if (R.map) R.map.invalidateSize(); }, 120);
   }
 }

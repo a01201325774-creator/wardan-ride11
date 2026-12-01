@@ -59,7 +59,7 @@ export async function createRequest(data) {
 export async function acceptRequest(key, driver) {
   if (!key || !driver || !driver.uid) return { ok: false, reason: 'NO_DRIVER' };
   const res = await runTransaction(ref(db, reqPath(key)), current => {
-    if (!current) return;                                   // الطلب اتشال
+    if (!current) return current;                                   // الطلب اتشال
     if (![ST.PENDING, ST.BIDDING].includes(current.status)) return; // حد سبقه
     if (current.driverUid && current.driverUid !== driver.uid) return;
     current.status      = ST.ACCEPTED;
@@ -68,7 +68,7 @@ export async function acceptRequest(key, driver) {
     current.driverPhone = driver.phone || '';
     current.driverPhoto = driver.photoURL || '';
     current.acceptedByUid = driver.uid;
-    current.acceptedPrice = num(current.acceptedPrice, num(current.price, 0));
+    current.acceptedPrice = num(current.price, 0);   // ★ v35: سعر الطلب فقط، لا يقبله السائق بسعر مختلف
     current.acceptedAt  = Date.now();
     return current;
   });
@@ -119,7 +119,7 @@ export function subscribeOffers(key, cb) {
 export async function acceptOffer(key, offer) {
   if (!key || !offer || !offer.uid) return false;
   const res = await runTransaction(ref(db, reqPath(key)), current => {
-    if (!current) return;
+    if (!current) return current;
     if (![ST.PENDING, ST.BIDDING].includes(current.status)) return;
     if (current.driverUid && current.driverUid !== offer.uid) return;
     current.status        = ST.ACCEPTED;
@@ -164,7 +164,7 @@ export async function completeTrip(key, byRole) {
   if (!key) return { ok: false, reason: 'NO_KEY' };
   let finalVal = null;
   const res = await runTransaction(ref(db, reqPath(key)), current => {
-    if (!current) return;
+    if (!current) return current;
     if (current.status === ST.DONE) return;                 // متسجلة خلاص
     if (![ST.ACCEPTED, ST.INPROGRESS].includes(current.status)) return;
     current.status  = ST.DONE;
@@ -188,7 +188,7 @@ export async function completeTrip(key, byRole) {
 export async function cancelTrip(key, role) {
   if (!key) return false;
   const res = await runTransaction(ref(db, reqPath(key)), current => {
-    if (!current) return;
+    if (!current) return current;
     if (current.status === ST.DONE) return;
     if (![ST.PENDING, ST.BIDDING, ST.ACCEPTED, ST.INPROGRESS].includes(current.status)) return;
     current.status = role === 'driver' ? ST.CANCELLED_BY_DRIVER : ST.CANCELLED_BY_RIDER;
@@ -209,7 +209,7 @@ export async function cancelTrip(key, role) {
 export async function expireMyRequest(key) {
   if (!key) return false;
   const res = await runTransaction(ref(db, reqPath(key)), current => {
-    if (!current) return;
+    if (!current) return current;
     if (![ST.PENDING, ST.BIDDING].includes(current.status)) return;
     current.status = ST.CANCELLED_BY_SYSTEM;
     current.cancelledAt = Date.now();
@@ -223,21 +223,34 @@ export async function expireMyRequest(key) {
 // ══════════════════════════════════════════
 export async function rateTrip(key, driverUid, stars) {
   const n = num(stars);
-  if (!key || !driverUid || n < 1 || n > 5) return false;
+  const me = S.currentUser && S.currentUser.uid;
+  if (!key || !driverUid || !me || n < 1 || n > 5) return false;
 
-  // علّم الرحلة إنها اتقيّمت (مرة واحدة)
-  const marked = await runTransaction(ref(db, reqPath(key)), current => {
-    if (!current) return;
-    if (current.rated) return;
-    current.rated = true;
-    current.ratingStars = n;
+  // ★ v35: ادّعاء التقييم على الطلب أولاً (مرة واحدة) — وما بنعلّمش rated قبل ما العدّادات تنجح
+  const claim = await runTransaction(ref(db, reqPath(key)), current => {
+    if (!current) return current;
+    if (current.status !== ST.DONE) return current;          // رحلة منتهية بس
+    if (current.riderUid !== me) return current;             // صاحب الطلب بس
+    if (current.driverUid !== driverUid) return current;
+    if (current.rated || current.ratingClaim) return current; // اتقيّمت أو فيه تقييم جارٍ
+    current.ratingClaim = { by: me, stars: n, at: Date.now() };
     return current;
   });
-  if (!marked.committed) return false;
+  if (!claim.committed) return false;
 
-  // ★ v33: قراءة وكتابة على مسارين فرعيين مسموح بقراءتهما (totalStars/ratingCount).
-  // الـtransaction على عقدة السواق كاملة كانت بترفض لأن drivers/$uid .read للسواق نفسه أو الأدمن بس.
+  const clearClaim = async () => {
+    try {
+      await runTransaction(ref(db, reqPath(key)), cur => {
+        if (!cur || !cur.ratingClaim || cur.rated) return cur;
+        delete cur.ratingClaim;
+        return cur;
+      });
+    } catch (e) { /* تجاهل */ }
+  };
+
   try {
+    // pendingRating على عقدة السائق: القواعد بتتحقق إن الطلب منتهي وبتاع نفس الراكب والسائق
+    await set(ref(db, `${PATHS.drivers}/${driverUid}/pendingRating`), { by: me, key, stars: n, ts: Date.now() });
     const [starsSnap, countSnap] = await Promise.all([
       get(ref(db, `${PATHS.drivers}/${driverUid}/totalStars`)),
       get(ref(db, `${PATHS.drivers}/${driverUid}/ratingCount`))
@@ -248,9 +261,31 @@ export async function rateTrip(key, driverUid, stars) {
     });
   } catch (e) {
     console.warn('rateTrip counters', e && e.code);
+    try { await remove(ref(db, `${PATHS.drivers}/${driverUid}/pendingRating`)); } catch (e2) {}
+    await clearClaim();
     return false;
   }
+
+  // العدّادات نجحت — دلوقتي نعلّم الطلب مقبول التقييم
+  const marked = await runTransaction(ref(db, reqPath(key)), current => {
+    if (!current) return current;
+    current.rated = true;
+    current.ratingStars = n;
+    delete current.ratingClaim;
+    return current;
+  });
+  try { await remove(ref(db, `${PATHS.drivers}/${driverUid}/pendingRating`)); } catch (e) {}
+  if (!marked.committed) { await clearClaim(); return false; }
   return true;
+}
+
+// ★ v35: هل الطلب لسه مفتوح؟ (بدل الاعتماد على S.requests اللي بتبقى فاضية في وضع الراكب)
+export async function isRequestOpen(key) {
+  if (!key) return false;
+  try {
+    const snap = await get(ref(db, reqPath(key) + '/status'));
+    return [ST.PENDING, ST.BIDDING].includes(snap.val());
+  } catch (e) { return false; }
 }
 
 // ══════════════════════════════════════════
